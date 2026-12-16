@@ -39,18 +39,5 @@
       "boxOverflowUnits": { "max": 0 }
     }
   },
-  "heroes": {
-    "example-tank": {
-      "_note": "An example of per-hero baselines, from a shield-and-hammer tank hero. Hole limits are the silhouette's own painted gaps, each named: idle 310 (the gap between the hammer arm and the coat); walk 460 (that gap opened by the march, plus the pocket between the far shin and the shield); run 250 (the arm-coat gap opened by the arm's pump); move 3100 (one real opening of one move, under the far forearm between the coat, the shield's inner edge and the far leg stepping in). A crack is never a reason to raise a limit.",
-      "idle": { "holeMaxAreaPx": { "max": 310 } },
-      "walk": { "holeMaxAreaPx": { "max": 460 } },
-      "run": { "holeMaxAreaPx": { "max": 250 } },
-      "move": { "holeMaxAreaPx": { "max": 3100 } }
-    },
-    "example-rifle": {
-      "_note": "An example of a loosened and a switched-off check. Walk slide 4: the step-drag walk the human picked by eye moves the sole bone about 3.4 px while planted. Move box check off: several old clips draw past the box and nobody has judged them yet; judge them, then fix the box or the clip and drop this.",
-      "walk": { "slidePxMax": { "max": 4 } },
-      "move": { "boxOverflowUnits": null }
-    }
-  }
+  "heroes": {}
 }

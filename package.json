@@ -1,0 +1,27 @@
+{
+  "name": "spine-hero-skill",
+  "version": "1.0.0",
+  "description": "Agent skills for reference-guided character art, Spine 4.2 rigging and animation checks in Codex and Claude Code.",
+  "type": "module",
+  "license": "MIT",
+  "author": "enoch3712",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enoch3712/spine-hero-skill.git"
+  },
+  "bin": {
+    "spine-hero": "skills/spine-hero/scripts/hero.mjs"
+  },
+  "files": [
+    "skills",
+    "plugin.json",
+    "docs/*.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=2 skills/spine-hero/scripts/gate.test.mjs tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  }
+}

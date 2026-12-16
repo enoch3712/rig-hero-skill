@@ -14,21 +14,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /** limit shapes: {max}, {min}, {min,max}, {equals} */
 function within(value, lim) {
-  if (value === null || value === undefined || Number.isNaN(value)) return false;
+  if (!Number.isFinite(value) || value < 0) return false;
   if ('equals' in lim) return value === lim.equals;
   return (lim.min === undefined || value >= lim.min) && (lim.max === undefined || value <= lim.max);
 }
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+function extreme(values, op) {
+  if (!values.length || values.some(v => !Number.isFinite(v) || v < 0)) return null;
+  return values.reduce((a, b) => op(a, b));
+}
 
 /** Merge defaults for a kind with a hero's overrides (one level deep per check id). */
 export function resolveLimits(limits, kind, hero) {
-  const base = limits.kinds?.[kind] ?? {};
-  const over = limits.heroes?.[hero]?.[kind] ?? {};
+  const base = Object.hasOwn(limits.kinds ?? {}, kind) ? limits.kinds[kind] : {};
+  const over = Object.hasOwn(limits.heroes ?? {}, hero) ? limits.heroes[hero]?.[kind] ?? {} : {};
   const out = { ...base };
   for (const [id, v] of Object.entries(over)) out[id] = v === null ? null : { ...(base[id] ?? {}), ...v };
   return out;
@@ -36,7 +41,18 @@ export function resolveLimits(limits, kind, hero) {
 
 /** Runs every check of `kind` against `metrics`. Returns { pass, kind, hero, checks }. */
 export function gate(metrics, kind, limits) {
+  if (!['idle', 'walk', 'run', 'move'].includes(kind) || !limits?.kinds?.[kind])
+    throw new Error("no limits for kind '" + kind + "'");
+  if (typeof metrics?.char !== 'string' || !metrics.char.trim() || typeof metrics.clip !== 'string' || !metrics.clip.trim())
+    throw new Error('metrics need nonempty char and clip names');
   const lim = resolveLimits(limits, kind, metrics.char);
+  for (const [id, l] of Object.entries(lim)) {
+    if (l === null) continue;
+    const keys = Object.keys(l);
+    if (!keys.length || keys.some(k => !['equals', 'min', 'max'].includes(k) || !Number.isFinite(l[k])) ||
+        (keys.includes('equals') && keys.length > 1) || l.min > l.max)
+      throw new Error('invalid limit for ' + id);
+  }
   const checks = [];
   const add = (id, value, note = '') => {
     const l = lim[id];
@@ -49,24 +65,24 @@ export function gate(metrics, kind, limits) {
   // does not say which it was ('torch' missing) fails the seam check, so a forgotten field never skips it silently.
   const seam = note => {
     if (metrics.torch === 'off') add('seamMeanAbsDiff', num(metrics.seam?.meanAbsDiff), note);
-    else if ((metrics.torch === undefined || metrics.torch === null) && lim.seamMeanAbsDiff)
+    else if ((typeof metrics.torch !== 'string' || !metrics.torch.trim()) && lim.seamMeanAbsDiff)
       checks.push({ id: 'seamMeanAbsDiff', value: null, limit: lim.seamMeanAbsDiff, pass: false, note: 'torch missing: capture unlit and set torch "off" (a lit capture names its light)' });
   };
 
   add('errors', Array.isArray(metrics.errors) ? metrics.errors.length : null, 'runtime errors during capture');
   if (kind === 'idle') {
     seam('unlit last frame against first');
-    add('soleDriftPx', soles.length ? Math.max(...soles.map(([, s]) => s.maxDriftPx)) : null, 'max over soles of drift from first position');
+    add('soleDriftPx', extreme(soles.map(([, s]) => s?.maxDriftPx), Math.max), 'max over soles of drift from first position');
     add('chestBobPx', num(metrics.chestBobPx), 'chest bone y range');
     add('headAngleRangeDeg', num(metrics.headAngleRangeDeg), 'head bone world rotation range');
     add('framePopMeanAbsDiff', num(metrics.frameToFrame?.maxMeanAbsDiff), 'largest frame-to-frame change over the figure (0-255)');
     const f = metrics.frameToFrame;   // a pop is one step far bigger than the clip's usual step
-    add('framePopRatio', f && f.meanMeanAbsDiff > 0 ? +(f.maxMeanAbsDiff / f.meanMeanAbsDiff).toFixed(3) : null, 'largest frame step / mean frame step');
+    add('framePopRatio', num(f?.meanMeanAbsDiff) > 0 && num(f?.maxMeanAbsDiff) !== null ? +(f.maxMeanAbsDiff / f.meanMeanAbsDiff).toFixed(3) : null, 'largest frame step / mean frame step');
   } else if (kind === 'move') {
     // a move starts and ends in the idle's rest pose, so its last frame must match its first; no locomotion block.
     // A held move (key drawings cut between) opens on its wind-up drawing and may leave effects in the air, so its
     // first and last frames are not the same pose: errors, holes and the box only.
-    if (!metrics.held) seam('unlit last frame against first: back at rest');
+    if (metrics.held !== true) seam('unlit last frame against first: back at rest');
   } else {
     if (!loco) {
       checks.push({ id: 'locomotion', value: null, limit: 'present', pass: false, note: 'metrics have no locomotion block (capture a walk/run clip)' });
@@ -75,7 +91,7 @@ export function gate(metrics, kind, limits) {
       add('groundSpeedRatio', num(loco.groundSpeed?.ratio), 'world travel per second / the clip\'s declared groundSpeed');
       add('stanceSymmetry', num(loco.stanceSymmetry), 'mean contact duration of sole 1 / sole 2');
       const ff = Object.entries(loco.footfallsPerLoop ?? {});
-      add('footfallsPerLoopMin', ff.length ? Math.min(...ff.map(([, v]) => v)) : null, ff.map(([n, v]) => `${n} ${v}`).join(', '));
+      add('footfallsPerLoopMin', extreme(ff.map(([, v]) => v), Math.min), ff.map(([n, v]) => `${n} ${v}`).join(', '));
       add('chestBobPx', num(loco.chestBobPx), 'chest bone y range over the analysed strides');
     }
   }
@@ -84,22 +100,21 @@ export function gate(metrics, kind, limits) {
   // if the lit figure is rendered as one picture the size of the hero's box, whatever a pose draws outside the box is
   // cut off there (a raised weapon sliced flat). A capture without the measure is not gated on it.
   const box = metrics.pictureBox;
-  if (num(box?.overflowUnits) !== null) add('boxOverflowUnits', box.overflowUnits, box.overflowUnits > 0 ? `drawn past the box's ${box.side} at frame ${box.frame}: the lit picture cuts it off there (widen the box)` : 'nothing drawn outside the box');
+  if (box !== undefined) add('boxOverflowUnits', num(box?.overflowUnits), box?.overflowUnits > 0 ? `drawn past the box's ${box.side} at frame ${box.frame}: the lit picture cuts it off there (widen the box)` : 'box overflow');
+  if (!checks.length) throw new Error('no active checks for ' + kind);
   return { pass: checks.every(c => c.pass), kind, hero: metrics.char, checks };
 }
 
 function main() {
-  const argv = process.argv.slice(2);
-  const opt = n => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
-  const file = argv.find((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--')));
-  if (!file) { console.error('usage: gate.mjs <metrics.json> [--kind idle|walk|run|move] [--limits <file>]'); process.exit(2); }
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { kind: { type: 'string' }, limits: { type: 'string' } } });
+  if (positionals.length !== 1) throw new Error('usage: gate.mjs <metrics.json> [--kind idle|walk|run|move] [--limits <file>]');
+  const [file] = positionals;
   // an unreadable or broken file is a usage error (exit 2), never a crash that a caller could read as a failed gate (1)
   const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { console.error(`cannot read ${f}: ${e.message}`); process.exit(2); } };
   const metrics = readJson(file);
-  const limits = readJson(opt('limits') ?? path.join(HERE, 'gate-limits.json'));
+  const limits = readJson(values.limits ?? path.join(HERE, 'gate-limits.json'));
   // --kind defaults to the clip's name when that is a kind (idle, walk, run); any other clip is a move
-  const kind = opt('kind') ?? (limits.kinds?.[metrics.clip] ? metrics.clip : 'move');
-  if (!limits.kinds?.[kind]) { console.error(`no limits for kind '${kind}' (have: ${Object.keys(limits.kinds ?? {}).join(', ')})`); process.exit(2); }
+  const kind = values.kind ?? (['idle', 'walk', 'run'].includes(metrics?.clip) ? metrics.clip : 'move');
   const result = gate(metrics, kind, limits);
   fs.writeFileSync(path.join(path.dirname(path.resolve(file)), 'gate.json'), JSON.stringify(result, null, 1) + '\n');
   const bad = result.checks.filter(c => !c.pass);
@@ -110,4 +125,6 @@ function main() {
 
 // run as a command (also through a symlinked skill folder: compare real paths)
 const real = p => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
-if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) main();
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
+  try { main(); } catch (error) { console.error(error.message); process.exitCode = 2; }
+}

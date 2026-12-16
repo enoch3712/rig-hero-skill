@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spine Hero"
+  short_description: "Rig and review a 2D character in Spine"
+  default_prompt: "Use $spine-hero to build and verify a skeletal rig from my approved master."

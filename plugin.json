@@ -1,14 +1,21 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "spine-hero",
-  "version": "0.1.0",
-  "description": "Animate a 2D game hero from one painting on a Spine-style skeleton: parts cut from the painting, moves written as code by a strong model, a scripted gate, an independent defect check, a reference video for timing, an image model for hidden parts and gear, and the human eye as the final judge.",
+  "version": "1.0.0",
+  "description": "Create and rig original 2D characters. Bank references, compare candidates, prepare 2K or 4K masters, export Spine 4.2 rigs and check animation captures.",
+  "author": {
+    "name": "enoch3712",
+    "url": "https://github.com/enoch3712"
+  },
+  "homepage": "https://github.com/enoch3712/spine-hero-skill",
+  "repository": "https://github.com/enoch3712/spine-hero-skill",
+  "license": "MIT",
   "keywords": [
-    "animation",
-    "2d",
     "spine",
-    "skeletal",
-    "game-art",
-    "agent-skills"
+    "rigging",
+    "animation",
+    "character-art",
+    "agent-skills",
+    "gemini"
   ]
 }

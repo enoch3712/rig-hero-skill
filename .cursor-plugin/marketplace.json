@@ -1,16 +1,17 @@
 {
   "name": "spine-hero-skill",
   "owner": {
-    "name": "spine-hero-skill"
+    "name": "enoch3712"
   },
   "metadata": {
-    "description": "One agent skill: animate a 2D game hero from one painting."
+    "description": "Five agent skills for original character art and skeletal animation."
   },
   "plugins": [
     {
       "name": "spine-hero",
       "source": "./",
-      "description": "Animate a 2D game hero from one painting on a Spine-style skeleton: parts cut from the painting, moves written as code by a strong model, a scripted gate, an independent defect check, a reference video for timing, an image model for hidden parts and gear, and the human eye as the final judge."
+      "description": "Create and rig original 2D characters. Bank references, compare candidates, prepare 2K or 4K masters, export Spine 4.2 rigs and check animation captures.",
+      "version": "1.0.0"
     }
   ]
 }

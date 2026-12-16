@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
-# Run one command under a build lock that every author of one rig shares, so only one build, publish or capture runs
-# at a time and a capture never loads a bundle another author is half-way through publishing.
-#
-#   LOCK_DIR=path/to/rig/.build.lock bash with_lock.sh <command> [args...]
-#
-# Wrap your whole build -> publish -> capture -> gate sequence in ONE call (a small script), not each step, or another
-# author can publish between your build and your capture. Do not nest two calls on the same LOCK_DIR: the inner one
-# waits for the outer one forever.
-# The lock is a directory (mkdir is atomic). A lock older than LOCK_STALE_SECONDS (default 1200) was left by a killed
-# run and is taken over. The command's exit code is returned.
-set -u
-LOCK="${LOCK_DIR:-.build.lock}"
-STALE="${LOCK_STALE_SECONDS:-1200}"
-[ $# -gt 0 ] || { echo "usage: LOCK_DIR=<dir> bash with_lock.sh <command> [args...]" >&2; exit 2; }
-mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }   # GNU stat, then BSD/macOS stat
-mkdir -p "$(dirname "$LOCK")"
-until mkdir "$LOCK" 2>/dev/null; do
-  if [ -d "$LOCK" ] && [ $(( $(date +%s) - $(mtime "$LOCK") )) -gt "$STALE" ]; then rm -rf "$LOCK"; continue; fi
-  sleep 5
+# Wrap the entire build, publish, capture and gate in one command.
+# LOCK_DIR=work/.build.lock bash with_lock.sh ./build_and_gate.sh
+set -eu
+lock="${LOCK_DIR:-.build.lock}"
+timeout="${LOCK_WAIT_SECONDS:-1200}"
+[ "$#" -gt 0 ] || { echo "usage: LOCK_DIR=<dir> bash with_lock.sh <command> [args...]" >&2; exit 2; }
+[[ "$timeout" =~ ^[0-9]+$ ]] || { echo "Set LOCK_WAIT_SECONDS to a nonnegative integer." >&2; exit 2; }
+[[ "$lock" != -* && "$lock" != "/" ]] || { echo "Choose a dedicated lock directory." >&2; exit 2; }
+mkdir -p "$(dirname "$lock")"
+start=$SECONDS
+until mkdir "$lock" 2>/dev/null; do
+  if [ ! -d "$lock" ] || [ -L "$lock" ] || [ $((SECONDS - start)) -ge "$timeout" ]; then
+    echo "Cannot acquire $lock. Check its owner before removing any stale lock." >&2
+    exit 1
+  fi
+  sleep 1
 done
-echo "pid $$ since $(date +%T): $*" > "$LOCK/owner"
-trap 'rm -rf "$LOCK"' EXIT
+# Only remove our own marker. An older build or an unrelated directory must never be deleted.
+marker="$lock/owner-$$"
+cleanup() {
+  if [ -f "$marker" ]; then
+    rm -f "$marker"
+    rmdir "$lock" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+printf 'pid %s since %s\n' "$$" "$(date -u +%FT%TZ)" > "$marker"
 "$@"

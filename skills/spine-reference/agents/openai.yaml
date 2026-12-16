@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spine Hero References"
+  short_description: "Bank reusable image elements and motion clips"
+  default_prompt: "Use $spine-reference to catalogue my character references with roles and source notes."

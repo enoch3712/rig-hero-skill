@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { fixture, invoke, setup } from './helpers.mjs';
+import { read, write } from '../skills/spine-hero/scripts/lib/core.mjs';
+import { encodePng, inspect, pixels } from '../skills/spine-hero/scripts/lib/media.mjs';
+import { buildRig } from '../skills/spine-hero/scripts/lib/rig.mjs';
+import { pose } from '../skills/spine-hero/scripts/lib/preview.mjs';
+import { addReference } from '../skills/spine-hero/scripts/lib/bank.mjs';
+
+const guide = read(new URL('../skills/spine-hero/assets/guide.example.json', import.meta.url));
+
+function verifySpine(spine, directory) {
+  const atlas = new spine.TextureAtlas(readFileSync(join(directory, 'rig.atlas'), 'utf8'));
+  const loader = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas));
+  const data = loader.readSkeletonData(read(join(directory, 'rig.json')));
+  const skeleton = new spine.Skeleton(data);
+  assert.equal(atlas.pages.length, 2);
+  assert.equal(data.findAnimation('idle').duration, 2);
+  skeleton.updateWorldTransform(spine.Physics.update);
+  const slot = skeleton.findSlot('top');
+  const vertices = new Float32Array(8);
+  slot.getAttachment().computeWorldVertices(slot, vertices, 0, 2);
+  const corners = [];
+  for (let i = 0; i < vertices.length; i += 2) corners.push([Math.round(vertices[i]), Math.round(vertices[i + 1])]);
+  assert.deepEqual(corners.sort(), [[-768, 768], [-768, 1536], [768, 768], [768, 1536]].sort());
+  data.findAnimation('idle').apply(skeleton, 0, 1, false, [], 1, spine.MixBlend.setup, spine.MixDirection.mixIn);
+  skeleton.updateWorldTransform(spine.Physics.update);
+  slot.getAttachment().computeWorldVertices(slot, vertices, 0, 2);
+  const local = pose(read(join(directory, 'rig.json')), 'idle', 1).find(r => r.id === 'top');
+  const xs = vertices.filter((_, i) => i % 2 === 0);
+  const ys = vertices.filter((_, i) => i % 2 === 1);
+  assert.ok(Math.abs(Math.max(...xs) - local.right) < .001);
+  assert.ok(Math.abs(Math.min(...ys) - local.bottom) < .001);
+  assert.equal(skeleton.findBone('top').rotation, -6);
+  assert.equal(skeleton.findBone('top').y, 579);
+  data.findAnimation('idle').apply(skeleton, 1, 2, false, [], 1, spine.MixBlend.setup, spine.MixDirection.mixIn);
+  assert.equal(skeleton.findBone('top').rotation, 0);
+}
+
+test('complete offline master → approval → manual beats → Spine bundle and animation', async t => {
+  const ws = await setup(t);
+  const file = fixture(ws, 'registered source.png', 2048);
+  const path = join(ws.root, 'guide.json');
+  write(path, guide);
+  invoke(ws, ['create', 'sample', '--brief', 'An original character', '--transparent']);
+  assert.equal(invoke(ws, ['status', 'sample']).state, 'planned');
+  const result = invoke(ws, ['import', 'sample', file]);
+  assert.ok(result.quality.pass);
+  assert.equal(invoke(ws, ['status', 'sample']).state, 'review');
+  assert.match(invoke(ws, ['rig', 'sample', '--guide', path], 2).error, /approve/);
+  assert.match(invoke(ws, ['approve', 'sample', '--sha256', 'wrong'], 2).error, /matching/);
+  invoke(ws, ['approve', 'sample', '--sha256', result.media.sha256]);
+  assert.equal(invoke(ws, ['status', 'sample']).state, 'approved');
+  const motion = invoke(ws, ['motion', 'cycle', '--from', 'sample', '--brief', 'Walk two strides']);
+  assert.equal(motion.request.type, 'beats');
+  assert.equal(read(ws.path('jobs', 'cycle', 'beats.json')).source.kind, 'manual');
+  const bundle = invoke(ws, ['rig', 'sample', '--guide', path]);
+  assert.equal(bundle.rest.changedPixels, 0);
+  assert.equal(bundle.parts, 2);
+  assert.equal(bundle.clips.idle.duration, 2);
+  const rig = read(join(bundle.directory, 'rig.json'));
+  assert.equal(rig.skeleton.spine, '4.2.00');
+  assert.deepEqual(rig.slots.map(s => s.name), ['base', 'top']);
+  assert.deepEqual(rig.bones[2], { name: 'top', parent: 'body', x: -44, y: 576 });
+  assert.deepEqual(rig.skins[0].attachments.top.top, { type: 'region', x: 44, y: 384, width: 1536, height: 768 });
+  assert.deepEqual(rig.animations.idle.bones.top.rotate[1], { time: 1, value: -6 });
+  const image = join(bundle.directory, 'images', 'top.png');
+  assert.deepEqual(pixels(image, inspect(image)), pixels(file, inspect(file), { crop: [256, 256, 1536, 768] }));
+  assert.throws(() => buildRig(ws, 'sample', { guide: path }), /Already exists/);
+  if (process.env.SPINE_CORE_MODULE) {
+    await t.test('official Spine 4.2 runtime resolves textures, vertices, rotation and translation', async () => {
+      verifySpine(await import(pathToFileURL(process.env.SPINE_CORE_MODULE)), bundle.directory);
+    });
+  }
+  const setupPreview = invoke(ws, ['preview', 'sample', '--height', '320']);
+  assert.equal(setupPreview.engineVerified, false);
+  assert.equal(inspect(setupPreview.sheet).width, 336);
+  const animation = invoke(ws, ['preview', 'sample', '--clip', 'idle', '--fps', '12', '--height', '200', '--mp4']);
+  assert.equal(animation.frameCount, 24);
+  assert.equal(animation.samples.length, 8);
+  assert.equal(animation.samples.at(-1).frame, 23);
+  assert.equal(inspect(animation.sheet).width, animation.view.width * 4);
+  const movie = inspect(animation.video);
+  assert.equal(movie.seconds, 2);
+  assert.notDeepEqual(pixels(animation.video, movie, { phase: 0 }), pixels(animation.video, movie, { phase: .5 }));
+  assert.match(invoke(ws, ['preview', 'sample', '--clip', 'dance'], 2).error, /Unknown clip/);
+  const bad = structuredClone(guide);
+  bad.clips.idle.tracks.top.at(-1).angle = 5;
+  write(path, bad, true);
+  assert.throws(() => buildRig(ws, 'sample', { guide: path, name: 'bad-loop' }), /Open loop/);
+  write(path, { ...guide, bones: [guide.bones[1]] }, true);
+  assert.throws(() => buildRig(ws, 'sample', { guide: path, name: 'bad-parent' }), /parent/);
+  write(path, { ...guide, parts: [{ ...guide.parts[0], polygon: [[1, 1], [1, 5], [5, 5]] }, guide.parts[1]] }, true);
+  assert.throws(() => buildRig(ws, 'sample', { guide: path, name: 'empty' }), /no visible/);
+  assert.equal(existsSync(ws.path('rigs', 'empty')), false);
+  writeFileSync(result.file, 'changed');
+  assert.throws(() => buildRig(ws, 'sample', { guide: path }), /Unsupported|changed/);
+});
+
+test('opaque master accepts a registered mask and clips hidden paint to front regions', async t => {
+  const ws = await setup(t);
+  const file = fixture(ws, 'opaque.png', 2048, 2048, { opaque: true });
+  const path = join(ws.root, 'guide.json');
+  write(path, { ...guide, parts: [guide.parts[0], { ...guide.parts[1], fill: 'overlap' }] });
+  invoke(ws, ['create', 'opaque', '--brief', 'Fixture']);
+  const result = invoke(ws, ['import', 'opaque', file]);
+  invoke(ws, ['approve', 'opaque', '--sha256', result.media.sha256]);
+  assert.throws(() => buildRig(ws, 'opaque', { guide: path }), /mask/);
+  const mask = join(ws.root, 'mask.png');
+  const bytes = Buffer.alloc(2048 * 2048 * 4, 255);
+  bytes.fill(0, 0, 3);
+  write(mask, encodePng(bytes, 2048, 2048));
+  const fill = fixture(ws, 'fill.png', 2048, 2048, { blue: true });
+  addReference(ws, 'overlap', fill, { role: 'part', rights: 'owned' });
+  const rig = buildRig(ws, 'opaque', { guide: path, mask });
+  const audit = read(join(rig.directory, 'audit.json'));
+  assert.equal(audit.parts.base.hidden, 1536 * 768);
+  assert.equal(audit.parts.base.visible, 2048 * 1024);
+  assert.equal(audit.rest.changedPixels, 0);
+  assert.ok(audit.maskSha256);
+});

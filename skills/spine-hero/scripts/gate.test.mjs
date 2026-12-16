@@ -175,3 +175,18 @@ test('the CLI exits 2 with a plain message when a file is missing or is not JSON
   // an explicit kind that has no limits is still a usage error
   assert.equal(spawnSync(process.execPath, [GATE, broken, '--limits', withMove, '--kind', 'dance'], { encoding: 'utf8' }).status, 2);
 });
+
+test('malformed field values do not silently pass or disable a check', () => {
+  const m = idle();
+  m.soles.B.maxDriftPx = null;
+  failing(m, 'idle', 'soleDriftPx');
+  const w = walk();
+  w.locomotion.footfallsPerLoop.B = '1';
+  failing(w, 'walk', 'footfallsPerLoopMin');
+  const malformed = { ...idle(), pictureBox: { overflowUnits: '0' } };
+  const limits = { kinds: { idle: { boxOverflowUnits: { max: 0 } } } };
+  assert.equal(gate(malformed, 'idle', limits).pass, false);
+  assert.throws(() => gate(idle(), 'idle', { kinds: { idle: {} } }), /no active checks/);
+  assert.throws(() => gate(idle(), 'idle', { kinds: { idle: { errors: {} } } }), /invalid limit/);
+  assert.throws(() => gate(idle(), 'dance', LIMITS), /no limits/);
+});

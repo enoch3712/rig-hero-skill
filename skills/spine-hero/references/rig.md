@@ -1,80 +1,68 @@
-# From one painting to a rig
+# From a master to a Spine 4.2 rig
 
-The hero starts as one finished painting in side view: the rest pose. Everything else is built on it.
+Preserve the accepted source and existing skeleton if one is present. For a new character, the bundled exporter cuts rigid regions from an approved master and creates a Spine 4.2 JSON skeleton, atlas, PNGs and optional keyed clips. The agent measures each pivot and part boundary. Rigid regions suit a first build, a hinged figure, or a reference for a mesh rig.
 
-## Step 0: build the rig
+## Measure the guide
 
-**Not included.** The original's part-cutting and rig-building scripts were written for its own heroes and paths, so this repo does not ship them. What follows is the method they used, so you can write your own or build the rig by hand in the Spine editor.
+Open the master at source resolution. Record the canvas, floor, facing direction and draw order. Trace seams along actual boundaries. Plan which joints will expose hidden areas during the requested motion. Use full-size details to distinguish a real edge from a highlight.
 
-- **In:** the painting; image-model redraws of the same figure in the same pose with an occluder removed (for example "without the shield and weapon", "body without arms"); the bone list below.
-- **Out:** a Spine skeleton file (the original wrote Spine 4.2 JSON from a script, without the Spine editor), its atlas and part images, `clips.json`, and a rest-pose comparison sheet.
+Copy the [example guide](../assets/guide.example.json) to a project file and replace the example measurements. Its two rectangular regions test the file format on a 2048 × 2048 canvas. They are illustrative geometry. Use your character's contours.
 
-1. **Cut the parts.** Draw one polygon per part on the painting, front part first. A pixel belongs to the first polygon that holds it, and whatever is left is the body. Inner edges follow the ink line between two parts. Outer edges can run wide, because the painting's own alpha trims them.
-2. **Fill what each part hides.** Visible pixels always come from the painting. Hidden pixels (behind a shield, under an arm) come from the aligned redraws: key each redraw off its flat background, warp it onto the painting with a similarity transform found from feature matches on parts both pictures share (face, belt, boots), refine per region, then colour-match the fill to the painting's neighbouring paint of the same material. Thin bands at seams can be inpainted from the part's own paint. Write overlay sheets of the cut and of the fills.
-3. **Build the skeleton.** Bones by the role names below, a grid mesh per part with weights from where each vertex sits on the painting, IK on the feet, bleed on every part's edges. The original wrote one atlas page per part image, with mipmaps (see "Drawing it crisp").
-4. **Compare the rest pose with the painting.** Render the setup pose at the painting's scale, placed by Root, and write the painting, the rig, and their difference times 4 side by side.
-5. **Stop and ask.** The human approves the rest-pose rig (no visible seams, cuts or colour shift against the painting) before any clip is authored. Every clip inherits it.
-
-Then write the capture (step 0b, in [gate.md](gate.md)), and then the idle.
-
-## Parts from the painting
-
-- **Units are painting pixels.** In the original, the figure stood about 935 units tall. Spine's y axis points up. Root sits on the floor between the soles.
-- **Every part is a mesh on a grid.** A vertex takes its bone weights from where it sits on the painting. So the coat bends between pelvis and hem, the beard between head and chest, the braids on their own bones, and each leg at the knee.
-- **Feet are IK-planted.** Each leg's IK constraint aims at a foot target under Root. A transform constraint holds the boot's angle.
-- **Bleed edge colour into transparent pixels** (alpha stays 0), so linear filtering never pulls black into a part's edge.
-- **Paint the revealed parts before animating**, not after the gate fails. Walking reveals the inner thigh, the back of the coat, and whatever stood behind a shield. Paint them as isolated parts.
-- **A cut part carries its neighbour's paint.** In the original, the head cut kept a sliver of the shield's rim, and the hammer cut kept scraps of coat and leg around its head. These scraps stay hidden while the neighbour covers them, and show as loose bits once it moves. Look at every edge where a part leaves its neighbour, and give the move a cleaned drawing.
-- **A hidden far limb gets its own paint, never a toned copy of the near one.** A copy reads at once as a clone. Have the image model paint a sheet of that limb in 2-3 poses on flat grey. Key the grey off, scale it to the near part, and bind each drawing in its own drawn pose, so the rig's angles drive it and one mesh keeps trouser and boot joined.
-
-## Skeleton conventions
-
-- **Facing right.** The skeleton faces +x, and the controller mirrors it.
-- **Root on the floor** between the soles, at y = 0. Nothing in the idle, walk or run moves Root: the game controller moves the figure over the ground. A clip that travels hands its distance to the controller (root motion).
-- **Shared bone role names** across heroes, so tools can find the chest, head and soles by name:
-
-| Role | Bones |
+| Guide field | Meaning |
 |---|---|
-| Body | `Root`, `Pelvis`, `Spine`, `Chest`, `Neck`, `Head` |
-| Near arm (camera side) | `UpperArm_Near`, `Forearm_Near`, `Hand_Near` |
-| Far arm | `UpperArm_Far`, `Forearm_Far`, `Hand_Far` |
-| Front leg (toward facing) | `UpperLeg_Front`, `LowerLeg_Front`, `Foot_Front` |
-| Back leg | `UpperLeg_Back`, `LowerLeg_Back`, `Foot_Back` |
-| IK targets | `IK_Foot_Front`, `IK_Foot_Back` (children of Root); `IK_Hand_Near`, `IK_Hand_Far` (children of the held prop) |
-| Hanging pieces | `Braid_1..n`, `Pouch_*`, `Coat_*`, each with its own follow constraint |
-| Gear | one bone per swappable piece (`Hammer`, `Shield`, `Rifle`, ...) |
+| `root` | Root location in source pixels, often the floor between the feet. Defaults to bottom center. |
+| `fps` | Skeleton display rate, 1–120. Defaults to 24. |
+| `bones` | Parent first. Each bone requires a unique `name` and an absolute `pivot: [x,y]` in the master. An omitted `parent` means `root`. The exporter creates `root`. |
+| `parts` | List nearest to farthest. Give every part a unique `name` and an existing `bone`. Each part except the last takes a `polygon` of absolute `[x,y]` vertices. The last part receives unclaimed pixels. |
+| `parts[].fill` | Optional bank ID of a reusable, full-canvas, aligned `part` PNG containing hidden paint. |
+| `clips` | Optional object keyed by clip ID. Each clip has a `loop` boolean and `tracks` keyed by bone name. |
 
-## Clips and the clip table
+Use lowercase letters, digits and internal hyphens in names. Master coordinates start at the upper left and increase down and right. Pivots remain in the original coordinate system even when a part is cropped. Spine coordinates start at the chosen root and increase up and right. The exporter derives parent-relative positions.
 
-Clip names: `idle` (loops), `walk`, `run`, the hit reactions, then the hero's own moves, in lower case with dashes (`shield-bash`). Next to the skeleton, a small `clips.json` maps each clip to:
+### Cut rules
 
-| Key | Meaning |
-|---|---|
-| `duration` | seconds |
-| `loop` | true for `idle` and any clip the controller repeats whole |
-| `groundTravel`, `groundSpeed` | skeleton units over the ground, in total and per second (walk, run). `groundSpeed` is the planted foot's speed, so the controller moves the body exactly as fast as the feet push |
-| `loopWindow` | `[first, last]` frame of the steady stride at the skeleton's fps (24 in the original). Walk and run may have a launch and a brake around it, but only the window plays in game |
+The nearest polygon containing a pixel center owns that source pixel. Outer boundaries can extend through transparent space. Use separate polygons for structures at different depths. The last part usually holds the torso or base. Every part needs visible source pixels or valid hidden paint.
 
-The hero's spec (wherever your game declares characters) holds: standing `height`; a `box` `[left, right, top, bottom]` in skeleton units that holds every pose of every clip with every weapon; the sole bones; and the walk and run speeds and loop windows from `clips.json`.
+For an opaque source, supply `--mask mask.png`. Use a fully opaque grayscale PNG with the exact source dimensions. White preserves the source alpha, black removes it, and intermediate gray multiplies it. Keep subject RGB unchanged. Inspect the mask at fine edges such as hair, fingers and fabric.
 
-## Drawing it crisp
+A fill contributes pixels **only behind fully opaque source pixels owned by an earlier part**. Use it for underlaps, a far limb or a surface that appears when a prop lifts. Align it to the full canvas before banking. Check every exposed edge at maximum rotation. Small shifts in line width or color can become obvious in motion.
 
-- If the engine draws the lit figure into an offscreen picture and then scales it, thin bright strokes shimmer on every moving part. In the original (PixiJS with the official Spine runtime), the fix was to draw at one picture pixel per screen pixel and to give the atlas pages mipmaps (`filter: MipMapLinearLinear,Linear`), so each piece is sampled once, at its final size.
-- Switch drawing sets with attachment keys, never with opacity. A blend shows both drawings at once and doubles shields and legs.
-- If the lit figure is one picture the size of `box`, anything drawn past the box is cut off flat there. The gate checks this (`boxOverflowUnits`). Measure the box over every clip with every weapon after adding a move, a drawing or a weapon.
+```sh
+hero ref add body-fill body-fill.png --role part --rights owned
+hero rig courier --guide guide.json --mask mask.png --name courier-v1
+```
 
-## The idle
+The first command is needed only for a guide with `"fill": "body-fill"`. Omit the mask for an already transparent master. Use `--name` to build a fresh revision without replacing earlier work.
 
-**Rules:** authored on the rig, never from video. Feet planted. Props ride the hands. Hanging pieces (braids, coat, straps) follow a beat late. It must loop exactly: the gate compares the last frame with the first. Heavier heroes breathe slower.
+## Export and verify
 
-**Example from the original** (a style choice, not a rule): a calm breathing family of a 6.4 s loop, the chest bobbing about 1.65 px at game size, the head turning under 7 degrees, the pelvis swaying about 3 px. The heavy tank hero used 7.2 s with two breaths, a slow weight shift across the loop, and smaller head and arm angles. The shipped idle limits in `gate-limits.json` come from the same game, so set your own (see [gate.md](gate.md)).
+The bundle under `.spine-hero/rigs/NAME/` contains `rig.json`, `rig.atlas`, `images/*.png`, `clips.json`, the guide and `audit.json`. Keep the atlas and image paths together when moving them into the engine. There is one page per part with straight alpha and linear filtering. Review atlas packing and mipmap choices for your target runtime.
 
-## How a move plugs in
+The exporter decodes every part and reconstructs the setup pose on the source grid. It rejects any difference in visible RGBA. The comparison is against the masked master when a mask is supplied. Inspect the mask separately. This audit precedes engine sampling and cannot detect texture filtering errors, a misplaced runtime origin or new gaps during movement.
 
-Keep one module per move (for example `rig/moves/<clip>.py`). Each module exports:
+Load the atlas and skeleton together in a compatible runtime. Check placement at the original scale and at actual display size. Inspect seams on light and dark backgrounds. Overlay the result on the approved source. For exact registration on the same grid, [compare the capture](comparison.md) with `--registered`. Keep each approval linked to the file hash.
 
-- `CLIP`, the clip name;
-- optionally `DRAWINGS`, the extra drawings it switches in, per slot;
-- `build(world, parents, idle0) -> (animation, report)`. Here `idle0` is the idle's time-0 pose. The report holds `duration` and the move's own measures (leg reach, prop height at the hit, first-to-last difference).
+## Local preview
 
-The build script loads every module. A module that fails to import or build is left out with a printed warning, so one broken move never blocks the others. An environment variable can limit a build to the finished moves, and you commit from that build. See [orchestration.md](orchestration.md) for running several authors at once.
+Run `hero preview courier-v1` for the setup pose. For a clip use `hero preview courier-v1 --clip idle --height 350 --fps 24 --mp4`. Omit `--mp4` for a sheet alone. Rendering happens locally without a provider. The optional MP4 encoder requires FFmpeg with libx264.
+
+Open the sheet in `.spine-hero/previews/RIG/NAME/`. It shows up to eight sampled frames in reading order with fixed framing. `preview.json` records sample indices, seconds, scale and camera bounds. The MP4 shows every frame at the chosen rate. Use `--name` for another preview. Keep previews under 1200 frames and 512 MiB of temporary raw video.
+
+The local renderer reads the exported bone hierarchy, rigid regions, linear rotations and translations. It checks hashes to prevent previewing mismatched files. It does not evaluate arbitrary Spine projects, the game camera, engine lighting, event timing or blending. Keep target-runtime review separate.
+
+## Animation tracks
+
+Omit `clips` for the first setup review. To add motion, write sparse, increasing keys starting at `time: 0` in seconds. Each key supplies offsets from the setup pose. Optional `x` and `y` are in local Spine units, `angle` in counterclockwise degrees. Omitted offsets are zero. The exporter emits linear translation and rotation timelines. Loops must end at their starting offsets on every keyed bone. A positive optional `groundSpeed` records units per second and a full-clip `loopWindow` in frames.
+
+Author the idle on the skeleton. Plant the feet and allow the chest, neck and hanging pieces to respond at slightly different times. Separate body travel from the in-place loop. For other moves, see [locomotion](locomotion.md) and [gestures and props](moves.md).
+
+## When the art needs more
+
+Use a Spine editor or project build pipeline for weighted mesh deformation, IK, constraints, attachment changes, non-linear curves, complex skins and editor project files. Use the cut regions and measured pivots as starting data. Keep guides and source pixels available for revisions.
+
+- For soft clothing, distribute mesh weights gradually between neighboring bones. Check triangle orientation at both extremes.
+- For planted feet, use targets under the root and a separate orientation constraint when the drawing needs it. Compare heel and toe contact separately.
+- Paint newly revealed material from the approved reference. Preserve visible master pixels. Check pivot overlap at the furthest reachable turn.
+- Keep interchangeable props separate. Test every approved clip with each supported variant.
+
+The [animation gate](gate.md) reads capture data from your engine. The exporter's rest audit and a runtime capture answer different questions.

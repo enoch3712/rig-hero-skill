@@ -1,0 +1,24 @@
+{
+  "root": [1024, 1792],
+  "fps": 24,
+  "bones": [
+    { "name": "body", "pivot": [1024, 1600] },
+    { "name": "top", "parent": "body", "pivot": [980, 1024] }
+  ],
+  "parts": [
+    { "name": "top", "bone": "top", "polygon": [[0, 0], [2048, 0], [2048, 1024], [0, 1024]] },
+    { "name": "base", "bone": "body" }
+  ],
+  "clips": {
+    "idle": {
+      "loop": true,
+      "tracks": {
+        "top": [
+          { "time": 0 },
+          { "time": 1, "angle": -6, "y": 3 },
+          { "time": 2 }
+        ]
+      }
+    }
+  }
+}

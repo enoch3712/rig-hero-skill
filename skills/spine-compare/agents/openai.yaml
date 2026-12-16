@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spine Hero Comparison"
+  short_description: "Compare visual similarity and evidence confidence"
+  default_prompt: "Use $spine-compare to check this candidate against the selected references and explain discrepancies."
