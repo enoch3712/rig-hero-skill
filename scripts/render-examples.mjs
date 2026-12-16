@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { demoPage } from '../skills/spine-hero/scripts/demo/page.mjs';
-import { demoScene } from '../skills/spine-hero/scripts/demo/scene.mjs';
+import { demoPage } from '../skills/rig-hero/scripts/demo/page.mjs';
+import { demoScene } from '../skills/rig-hero/scripts/demo/scene.mjs';
 
 const args = process.argv.slice(2);
 if (!args[0]) throw new Error('Specify an output directory and optionally the names of individual movies.');
@@ -41,6 +41,14 @@ const movies = {
     shot('review', 'run', 1, '3   Test the foot against the floor.', { fault: 2 }, 3),
   ],
   '07-moves': [shot('collection', 'idle', 1, 'One character, six reusable clips.', {}, 6.6)],
+  '08-build': [shot('build', 'idle', 1, 'Mark joints and bind the drawings.', {}, 6)],
+  '09-magic': [shot('magic', 'idle', 1, 'Follow the glove from frame to frame.', {}, 8)],
+  '10-weapons': [
+    shot('weapons', 'walk', 1, 'Start with an empty slot.', { weapon: 'none' }),
+    shot('weapons', 'walk', 2, 'Choose the star wand.', { weapon: 'star' }),
+    shot('weapons', 'walk', 2, 'Switch to the crescent.', { weapon: 'moon' }),
+    shot('weapons', 'run', 3, 'Check the fit through a full stride.', { weapon: 'moon' }),
+  ],
 };
 
 async function render(page, name, segments, source = false) {
@@ -105,7 +113,9 @@ try {
     if (selected(name)) await render(page, name, shots);
   }
   if (selected('relay')) {
-    writeFileSync(join(output, 'movies.txt'), Object.keys(movies).map(name => 'file ' + name + '.mp4').join('\n'));
+    const story = ['01-motion', '05-style', '08-build', '02-rig', '03-timing', '04-armor', '10-weapons',
+      '09-magic', '06-review', '07-moves'];
+    writeFileSync(join(output, 'movies.txt'), story.map(name => 'file ' + name + '.mp4').join('\n'));
     execFileSync('ffmpeg', ['-v', 'error', '-f', 'concat', '-i', 'movies.txt', '-c', 'copy',
       '-movflags', '+faststart', '-y', 'relay.mp4'], { cwd: output });
   }

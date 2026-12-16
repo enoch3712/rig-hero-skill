@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Maintainer tool. Cut registered rigid regions from the two original 2K Flow sheets.
+// Maintainer tool. Cut registered rigid regions from the original 2K Flow sheets.
 // Coordinates below use a 512 × 512 measurement grid. Each tuple contains the
 // source pivot, the scale to stage units and the rotation needed to align the joint.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { inspect, pixels, encodePng } from '../skills/spine-hero/scripts/lib/media.mjs';
-import { check, json } from '../skills/spine-hero/scripts/lib/core.mjs';
+import { inspect, pixels, encodePng } from '../skills/rig-hero/scripts/lib/media.mjs';
+import { check, json } from '../skills/rig-hero/scripts/lib/core.mjs';
 
 const source = fileURLToPath(new URL('../examples/source/', import.meta.url));
-const dest = fileURLToPath(new URL('../skills/spine-hero/assets/demo/', import.meta.url));
+const dest = fileURLToPath(new URL('../skills/rig-hero/assets/demo/', import.meta.url));
 const config = {
   mannequin: {
     torso: [88, 144, 1.05, 0], arm: [260, 54, .82, 9], forearm: [415, 57, .77, -21],
@@ -31,9 +31,9 @@ function run(args, input) {
   return cmd.stdout;
 }
 
-function cut(sheet, cell) {
-  const x = Math.round((cell % 3) * 2048 / 3), y = Math.round(Math.floor(cell / 3) * 2048 / 3);
-  const side = 682, size = side * side;
+function cut(sheet, cell, cols = 3) {
+  const x = Math.round((cell % cols) * 2048 / cols), y = Math.round(Math.floor(cell / cols) * 2048 / cols);
+  const side = Math.floor(2048 / cols), size = side * side;
   const matte = new Uint8Array(size);
   const todo = new Uint32Array(size);
   let start = 0, end = 0;
@@ -47,6 +47,9 @@ function cut(sheet, cell) {
     todo[end++] = i;
   }
   visit(0);
+  // The six negative spaces inside the star's frame are paper, too.
+  if (cols === 2 && cell === 0) for (const [u, v] of [[450, 190], [570, 190], [410, 298],
+    [612, 298], [482, 375], [540, 375]]) visit(u + side * v);
   while (start < end) {
     const i = todo[start++];
     if (i % side) visit(i - 1);
@@ -69,6 +72,11 @@ function cut(sheet, cell) {
     if (!matte[off]) bytes.writeUInt32LE(sheet.readUInt32LE(pixel(off)), (j * width + i) * 4);
   }
   return { bytes, width, height, left: x + x0, top: y + y0 };
+}
+function resize(src, width, height) {
+  const rgba = run(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', src.width + 'x' + src.height, '-i', 'pipe:0',
+    '-vf', 'scale=' + width + ':' + height + ':flags=lanczos', '-pix_fmt', 'rgba', '-f', 'rawvideo', 'pipe:1'], src.bytes);
+  return encodePng(rgba, width, height);
 }
 
 mkdirSync(dest, { recursive: true });
@@ -104,14 +112,50 @@ for (const [skin, parts] of Object.entries(config)) {
         }
       }
     }
-    const rgba = run(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', src.width + 'x' + src.height, '-i', 'pipe:0',
-      '-vf', 'scale=' + width + ':' + height + ':flags=lanczos', '-pix_fmt', 'rgba', '-f', 'rawvideo', 'pipe:1'], src.bytes);
-    const png = encodePng(rgba, width, height);
+    const png = resize(src, width, height);
     writeFileSync(join(dest, skin + '-' + name + '.png'), png);
     out[skin][name] = { width, height, x, y, rotation };
   }
 }
+const file = join(source, 'props.jpg'), media = inspect(file);
+check(media.width === 2048 && media.height === 2048, 'Expected the original accessory sheet.');
+const sheet = pixels(file, media);
+// The black panel touches the two neighboring cells. Ignore its JPEG boundary.
+for (let i = 0; i < 2048; i++) {
+  for (let j = 1013; j < 1024; j++) {
+    sheet.writeUInt32LE(0xffffffff, (j * 2048 + i) * 4);
+    sheet.writeUInt32LE(0xffffffff, (i * 2048 + j) * 4);
+  }
+}
+out.prop = {};
+for (const [i, id] of ['star', 'moon', 'palm'].entries()) {
+  const src = cut(sheet, i, 2);
+  const ratio = i === 2 ? 150 / src.width : 513 / src.height;
+  const width = Math.round(src.width * ratio), height = Math.round(src.height * ratio);
+  out.prop[id] = { width, height };
+  writeFileSync(join(dest, 'prop-' + id + '.png'), resize(src, width, height));
+}
+// Convert the glow painted against black to straight alpha, preserving the cyan halo.
+const side = 800, bytes = Buffer.alloc(side * side * 4);
+for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+  const p = ((y + 1136) * 2048 + x + 1136) * 4, q = (y * side + x) * 4;
+  const a = Math.max(sheet[p], sheet[p + 1], sheet[p + 2]);
+  if (a < 6) continue;
+  bytes[q + 3] = a;
+  for (let c = 0; c < 3; c++) bytes[q + c] = Math.round(sheet[p + c] * 255 / a);
+}
+out.prop.spark = { width: 339, height: 339 };
+writeFileSync(join(dest, 'prop-spark.png'), resize({ bytes, width: side, height: side }, 339, 339));
 writeFileSync(join(dest, 'regions.json'), json(out));
+// A pair of contact sheets gives the offline player deterministic frame seeking
+// without relying on H.264 playback, a server, or a particular browser decoder.
+const movie = join(dest, 'gesture.mp4');
+writeFileSync(join(dest, 'gesture-media.json'), json(inspect(movie)));
+for (let i = 0; i < 2; i++) {
+  writeFileSync(join(dest, 'gesture-' + i + '.jpg'), run(['-ss', String(i * 4), '-i', movie,
+    '-vf', 'crop=720:1080:0:100,scale=312:468:flags=lanczos,tile=12x8', '-frames:v', '1',
+    '-q:v', '3', '-f', 'mjpeg', 'pipe:1']));
+}
 for (const name of ['helmet', 'courier']) {
   writeFileSync(join(dest, name + '.jpg'), run(['-i', join(source, name + '.jpg'), '-vf', 'scale=-2:768',
     '-map_metadata', '-1', '-frames:v', '1', '-q:v', '3', '-f', 'mjpeg', 'pipe:1']));

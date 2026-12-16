@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SKILLS, VERSION } from '../skills/spine-hero/scripts/lib/core.mjs';
+import { SKILLS, VERSION } from '../skills/rig-hero/scripts/lib/core.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const file = path => readFileSync(join(root, path), 'utf8');
@@ -13,12 +13,12 @@ const pkg = read('package.json');
 const plugin = read('plugin.json');
 assert.equal(pkg.version, VERSION);
 assert.equal(pkg.license, 'MIT');
-assert.equal(pkg.bin['spine-hero'], 'skills/spine-hero/scripts/hero.mjs');
-assert.ok(file(pkg.bin['spine-hero']).startsWith('#!/usr/bin/env node'));
-assert.match(file('README.md'), new RegExp('spine-hero-skill#v' + VERSION + ' init'));
+assert.equal(pkg.bin['rig-hero'], 'skills/rig-hero/scripts/hero.mjs');
+assert.ok(file(pkg.bin['rig-hero']).startsWith('#!/usr/bin/env node'));
+assert.match(file('README.md'), new RegExp('rig-hero-skill#v' + VERSION + ' init'));
 for (const path of ['plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json']) {
   const manifest = read(path);
-  assert.equal(manifest.name, 'spine-hero');
+  assert.equal(manifest.name, 'rig-hero');
   assert.equal(manifest.version, VERSION);
   assert.equal(manifest.description, plugin.description);
   assert.equal(manifest.license, 'MIT');
@@ -46,13 +46,13 @@ for (const id of SKILLS) {
 }
 
 const docs = ['AGENTS.md', 'README.md', 'examples/README.md'];
-const demoDir = 'skills/spine-hero/assets/demo';
+const demoDir = 'skills/rig-hero/assets/demo';
 const art = read(demoDir + '/regions.json');
-const allowed = new Set(['helmet.jpg', 'courier.jpg', 'reference-run.mp4']);
-for (const skin of ['mannequin', 'armor']) {
+const allowed = new Set(['helmet.jpg', 'courier.jpg', 'reference-run.mp4', 'gesture.mp4', 'gesture-0.jpg', 'gesture-1.jpg']);
+for (const skin of ['mannequin', 'armor', 'prop']) {
   for (const part of Object.keys(art[skin])) allowed.add(skin + '-' + part + '.png');
 }
-assert.equal(allowed.size, 20);
+assert.equal(allowed.size, 27);
 for (const name of allowed) assert.ok(existsSync(join(root, demoDir, name)), 'Missing player media ' + name);
 function visit(path) {
   for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
@@ -80,4 +80,4 @@ for (const path of docs) {
     links++;
   }
 }
-console.log('Spine Hero ' + VERSION + ' · ' + SKILLS.length + ' skills, 3 manifests, 3 marketplaces, ' + links + ' local links checked.');
+console.log('Rig Hero ' + VERSION + ' · ' + SKILLS.length + ' skills, 3 manifests, 3 marketplaces, ' + links + ' local links checked.');

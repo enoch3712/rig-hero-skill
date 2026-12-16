@@ -4,7 +4,55 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, write
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { project, invoke, cli } from './helpers.mjs';
-import { read, SKILLS, VERSION } from '../skills/spine-hero/scripts/lib/core.mjs';
+import { read, sha256, SKILLS, VERSION, write } from '../skills/rig-hero/scripts/lib/core.mjs';
+
+test('a renamed workspace retains its v1 media and archives only unchanged managed copies on request', t => {
+  const ws = project(t), old = join(ws.root, '.spine-hero');
+  const config = { schema: 1, harness: 'both', scope: 'project', agentModel: 'inherit',
+    image: 'manual', imageModel: '3', quality: '4K', aspect: '1:1', video: 'off', reviewRounds: 4 };
+  write(join(old, 'config.json'), config);
+  const text = 'Test folder from the old installer\n';
+  const hash = sha256(JSON.stringify([['SKILL.md', sha256(text)]]));
+  for (const dir of ['.agents', '.claude']) {
+    const root = join(ws.root, dir, 'skills', 'spine-hero');
+    write(join(root, 'SKILL.md'), text);
+    write(join(root, '.spine-hero-install.json'), { version: '1.1.0', hash });
+  }
+  const first = invoke(ws, ['init', '--yes']);
+  assert.deepEqual(first.config, config);
+  assert.ok(first.legacy.every(a => a.action === 'keep' && existsSync(a.original)));
+  assert.equal(first.legacy.length, 2);
+  assert.ok(!existsSync(ws.path()));
+  const args = ['init', '--yes', '--retire-v1'];
+  const plan = invoke(ws, [...args, '--dry-run']);
+  assert.ok(plan.legacy.every(a => !existsSync(a.backup) && existsSync(a.original)));
+  const local = join(plan.legacy[1].original, 'SKILL.md');
+  appendFileSync(local, 'Custom changes');
+  assert.match(invoke(ws, args, 2).error, /Edited/);
+  assert.ok(plan.legacy.every(a => !existsSync(a.backup) && existsSync(a.original)));
+  writeFileSync(local, text);
+  const retired = invoke(ws, args);
+  assert.deepEqual(retired.legacy, plan.legacy);
+  for (const entry of retired.legacy) {
+    assert.equal(entry.action, 'archive');
+    assert.ok(!existsSync(entry.original));
+    assert.equal(readFileSync(join(entry.backup, 'SKILL.md'), 'utf8'), text);
+  }
+  assert.deepEqual(invoke(ws, args).legacy, []);
+  assert.ok(invoke(ws, ['doctor']).workspace.endsWith('.spine-hero'));
+  assert.ok(!existsSync(ws.path()));
+});
+
+test('retirement never moves a native plugin, an unmanaged folder, or an unrelated user skill', t => {
+  const ws = project(t);
+  const old = join(ws.root, '.agents', 'skills', 'spine-review');
+  write(join(old, 'SKILL.md'), 'Unmanaged');
+  const retire = ['init', '--yes', '--retire-v1', '--harness', 'codex'];
+  assert.match(invoke(ws, [...retire, '--scope', 'plugin'], 2).error, /native plugin manager/);
+  assert.match(invoke(ws, retire, 2).error, /Unmanaged/);
+  assert.equal(readFileSync(join(old, 'SKILL.md'), 'utf8'), 'Unmanaged');
+  assert.ok(!existsSync(ws.path('config.json')));
+});
 
 test('copies all six skills for both agents, supports spaces and a second run from the copy', t => {
   const ws = project(t);
@@ -21,7 +69,7 @@ test('copies all six skills for both agents, supports spaces and a second run fr
   for (const dir of ['.agents', '.claude']) {
     const path = join(ws.root, dir, 'skills');
     for (const id of SKILLS) assert.ok(existsSync(join(path, id, 'SKILL.md')));
-    const copy = join(path, 'spine-hero/scripts/hero.mjs');
+    const copy = join(path, 'rig-hero/scripts/hero.mjs');
     const again = invoke(ws, ['init', '--yes'], 0, copy);
     assert.deepEqual(again.config, first.config);
     assert.ok(again.skills.every(c => c.action === 'unchanged'));
@@ -36,7 +84,7 @@ test('copies all six skills for both agents, supports spaces and a second run fr
 test('refuses local edits and never partly overwrites the other agent during preflight', t => {
   const ws = project(t);
   invoke(ws, ['init', '--yes', '--harness', 'claude']);
-  const local = join(ws.root, '.claude/skills/spine-reference/SKILL.md');
+  const local = join(ws.root, '.claude/skills/rig-reference/SKILL.md');
   appendFileSync(local, '\nLocal policy\n');
   const error = invoke(ws, ['init', '--harness', 'both', '--yes'], 2);
   assert.match(error.error, /edited skill/);
@@ -47,13 +95,13 @@ test('refuses local edits and never partly overwrites the other agent during pre
 
 test('preserves unmanaged skills and rejects links in managed directories', t => {
   const ws = project(t);
-  const folder = join(ws.root, '.agents/skills/spine-hero');
+  const folder = join(ws.root, '.agents/skills/rig-hero');
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'SKILL.md'), 'Keep this file');
   assert.match(invoke(ws, ['init', '--harness', 'codex', '--yes'], 2).error, /Keeping it intact/);
   assert.equal(readFileSync(join(folder, 'SKILL.md'), 'utf8'), 'Keep this file');
   const other = project(t);
-  symlinkSync(other.root, join(ws.root, '.spine-hero'), 'dir');
+  symlinkSync(other.root, join(ws.root, '.rig-hero'), 'dir');
   assert.match(invoke(ws, ['init', '--yes'], 2).error, /link/);
   assert.ok(!existsSync(other.path('config.json')));
 });
@@ -63,7 +111,7 @@ test('user scope writes only under the test home, configuration stays in project
   const result = invoke(ws, ['init', '--yes', '--scope', 'user', '--harness', 'codex'], 0, cli,
     { HOME: home.root, USERPROFILE: home.root });
   assert.equal(result.skills.length, SKILLS.length);
-  assert.ok(existsSync(join(home.root, '.agents/skills/spine-init/SKILL.md')));
+  assert.ok(existsSync(join(home.root, '.agents/skills/rig-init/SKILL.md')));
   assert.equal(existsSync(join(ws.root, '.agents')), false);
   assert.ok(existsSync(ws.path('config.json')));
 });

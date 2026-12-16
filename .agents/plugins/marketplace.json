@@ -1,8 +1,8 @@
 {
-  "name": "spine-hero-skill",
+  "name": "rig-hero-skill",
   "plugins": [
     {
-      "name": "spine-hero",
+      "name": "rig-hero",
       "source": {
         "source": "local",
         "path": "./"

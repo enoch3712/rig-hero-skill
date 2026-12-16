@@ -4,13 +4,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fixture, invoke, setup } from './helpers.mjs';
-import { read, write } from '../skills/spine-hero/scripts/lib/core.mjs';
-import { encodePng, inspect, pixels } from '../skills/spine-hero/scripts/lib/media.mjs';
-import { buildRig } from '../skills/spine-hero/scripts/lib/rig.mjs';
-import { pose } from '../skills/spine-hero/scripts/lib/preview.mjs';
-import { addReference } from '../skills/spine-hero/scripts/lib/bank.mjs';
+import { read, write } from '../skills/rig-hero/scripts/lib/core.mjs';
+import { encodePng, inspect, pixels } from '../skills/rig-hero/scripts/lib/media.mjs';
+import { buildRig } from '../skills/rig-hero/scripts/lib/rig.mjs';
+import { pose } from '../skills/rig-hero/scripts/lib/preview.mjs';
+import { addReference } from '../skills/rig-hero/scripts/lib/bank.mjs';
 
-const guide = read(new URL('../skills/spine-hero/assets/guide.example.json', import.meta.url));
+const guide = read(new URL('../skills/rig-hero/assets/guide.example.json', import.meta.url));
 
 function verifySpine(spine, directory) {
   const atlas = new spine.TextureAtlas(readFileSync(join(directory, 'rig.atlas'), 'utf8'));

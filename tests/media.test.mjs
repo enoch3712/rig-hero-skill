@@ -4,10 +4,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fixture, invoke, matrix, setup } from './helpers.mjs';
-import { read, write } from '../skills/spine-hero/scripts/lib/core.mjs';
-import { addReference, reference } from '../skills/spine-hero/scripts/lib/bank.mjs';
-import { compare } from '../skills/spine-hero/scripts/lib/compare.mjs';
-import { ASPECTS, canvas, encodePng, inspect, pixels, qualityReport } from '../skills/spine-hero/scripts/lib/media.mjs';
+import { read, write } from '../skills/rig-hero/scripts/lib/core.mjs';
+import { addReference, reference } from '../skills/rig-hero/scripts/lib/bank.mjs';
+import { compare } from '../skills/rig-hero/scripts/lib/compare.mjs';
+import { ASPECTS, canvas, encodePng, inspect, pixels, qualityReport } from '../skills/rig-hero/scripts/lib/media.mjs';
 
 test('bank preserves private originals, tag filters, lossless crops, hashes, archive and restore', async t => {
   const ws = await setup(t);

@@ -1,0 +1,10 @@
+{
+  "type": "video",
+  "ext": "mp4",
+  "mime": "video/mp4",
+  "width": 720,
+  "height": 1280,
+  "format": "yuv420p",
+  "sha256": "6f0de8ab1ea24fb0c84a66d50eaf574e3d7eee29b7e5e27d82f3889a9ff84e64",
+  "seconds": 8
+}

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Spine Review"
-  short_description: "Find misplaced parts and broken animation"
-  default_prompt: "Use $spine-review to challenge the rig in three rounds and show the worst frame."

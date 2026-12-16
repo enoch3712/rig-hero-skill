@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check } from '../skills/spine-hero/scripts/lib/core.mjs';
+import { check } from '../skills/rig-hero/scripts/lib/core.mjs';
 
 const root = process.argv[2];
 check(root, 'Supply a directory containing 07.asf, 07_01.amc, 09.asf and 09_01.amc.');
@@ -61,5 +61,5 @@ function track(id, start, end) {
   return { source: 'CMU ' + id + '_01', start, end, rate: 120, fps: 30, names, frames };
 }
 
-const output = fileURLToPath(new URL('../skills/spine-hero/assets/demo/capture.json', import.meta.url));
+const output = fileURLToPath(new URL('../skills/rig-hero/assets/demo/capture.json', import.meta.url));
 writeFileSync(output, JSON.stringify({ walk: track('07', 124, 256), run: track('09', 42, 130) }) + '\n');

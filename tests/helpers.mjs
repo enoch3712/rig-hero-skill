@@ -3,14 +3,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SOURCE, workspace } from '../skills/spine-hero/scripts/lib/core.mjs';
-import { encodePng } from '../skills/spine-hero/scripts/lib/media.mjs';
-import { initialize } from '../skills/spine-hero/scripts/lib/setup.mjs';
+import { SOURCE, workspace } from '../skills/rig-hero/scripts/lib/core.mjs';
+import { encodePng } from '../skills/rig-hero/scripts/lib/media.mjs';
+import { initialize } from '../skills/rig-hero/scripts/lib/setup.mjs';
 
-export const cli = join(SOURCE, 'spine-hero/scripts/hero.mjs');
+export const cli = join(SOURCE, 'rig-hero/scripts/hero.mjs');
 
 export function project(t) {
-  const root = mkdtempSync(join(tmpdir(), 'spine hero-'));
+  const root = mkdtempSync(join(tmpdir(), 'rig hero-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   return workspace(root);
 }

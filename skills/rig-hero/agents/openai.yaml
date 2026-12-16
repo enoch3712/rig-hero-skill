@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rig Hero"
+  short_description: "Rig 2D art, transfer motion and review the result"
+  default_prompt: "Use $rig-hero to build and verify a skeletal rig from my approved master."

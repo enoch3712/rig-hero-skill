@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync as readFile, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fixture, invoke, project, setup } from './helpers.mjs';
-import { read, workspace, write } from '../skills/spine-hero/scripts/lib/core.mjs';
-import { inspectMotion } from '../skills/spine-hero/scripts/lib/inspect-motion.mjs';
-import { demoScene } from '../skills/spine-hero/scripts/demo/scene.mjs';
-import { review } from '../skills/spine-hero/scripts/lib/review.mjs';
-import { demo } from '../skills/spine-hero/scripts/demo/project.mjs';
+import { read, workspace, write } from '../skills/rig-hero/scripts/lib/core.mjs';
+import { inspectMotion } from '../skills/rig-hero/scripts/lib/inspect-motion.mjs';
+import { demoScene } from '../skills/rig-hero/scripts/demo/scene.mjs';
+import { review } from '../skills/rig-hero/scripts/lib/review.mjs';
+import { demo } from '../skills/rig-hero/scripts/demo/project.mjs';
 
 
 test('default three rounds survive a v1 config, overrides retain the three core challenges', t => {

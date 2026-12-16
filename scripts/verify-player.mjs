@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { demoPage } from '../skills/spine-hero/scripts/demo/page.mjs';
-import { demoScene } from '../skills/spine-hero/scripts/demo/scene.mjs';
+import { demoPage } from '../skills/rig-hero/scripts/demo/page.mjs';
+import { demoScene } from '../skills/rig-hero/scripts/demo/scene.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const root = mkdtempSync(join(tmpdir(), 'relay-browser-'));
@@ -69,6 +69,42 @@ try {
     assert.equal(await button('Helmet').getAttribute('aria-pressed'), 'false');
     await button('Style').click();
     await check('style');
+    await button('Build').click();
+    for (const name of ['Source', 'Joints', 'Fit', 'Skeleton', 'Walk']) {
+      await button(name).click();
+      assert.equal(await button(name).getAttribute('aria-pressed'), 'true');
+      await check('build-' + name);
+    }
+    await button('Weapons').click();
+    await button('Star wand').click();
+    const star = await save();
+    assert.deepEqual(star.items.at(-1), scene.weapons.star.item);
+    assert.deepEqual(star.review.pins, [scene.weapons.star.pin]);
+    assert.ok(!star.items.some(i => i.name === 'head'));
+    await check('star');
+    await page.locator('nav').getByText('Armor', { exact: true }).click();
+    await button('Equip all').click();
+    await button('Weapons').click();
+    await button('Crescent wand').click();
+    await button('Run').click();
+    const moon = await save();
+    assert.deepEqual(moon.items, [...scene.loadout.items, scene.weapons.moon.item]);
+    assert.equal(moon.review.seams.length, 2);
+    if (process.env.SHOTS) writeFileSync(join(process.env.SHOTS, 'moon.json'), JSON.stringify(moon));
+    await check('moon');
+    await button('Empty').click();
+    assert.deepEqual(await save(), scene.loadout);
+    await button('Magic').click();
+    for (const name of ['Rest', 'Gather', 'Open palm', 'Starlight', 'Release']) {
+      await button(name).click(); await check('magic-' + name);
+    }
+    await button('Starlight').click();
+    assert.equal(await page.locator('#time').innerText(), '3.25 / 8.00 s');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#time').innerText(), '3.29 / 8.00 s');
+    await button('Bones').click();
+    await check('magic-bones');
+    await button('Bones').click();
     await button('Review').click();
     await button('2 · Continuity').click();
     assert.equal(await page.locator('#scrub').inputValue(), '250');

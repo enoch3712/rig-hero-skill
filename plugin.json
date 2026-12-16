@@ -1,16 +1,19 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "spine-hero",
-  "version": "1.1.0",
-  "description": "Create and rig original 2D characters. Bank references, compare candidates, prepare 2K or 4K masters, export Spine 4.2 rigs and check animation captures.",
+  "name": "rig-hero",
+  "version": "2.0.0",
+  "description": "Build 2D skeletal animation from art and video. Compare references, rig 2K or 4K characters, swap equipment, transfer gestures and review Spine 4.2 exports.",
   "author": {
     "name": "enoch3712",
     "url": "https://github.com/enoch3712"
   },
-  "homepage": "https://github.com/enoch3712/spine-hero-skill",
-  "repository": "https://github.com/enoch3712/spine-hero-skill",
+  "homepage": "https://github.com/enoch3712/rig-hero-skill",
+  "repository": "https://github.com/enoch3712/rig-hero-skill",
   "license": "MIT",
   "keywords": [
+    "skeletal-animation",
+    "codex",
+    "claude-code",
     "spine",
     "rigging",
     "animation",

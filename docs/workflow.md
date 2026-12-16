@@ -3,7 +3,7 @@
 This example assumes a project folder install. In a POSIX shell set `HERO` to the installed script. For Claude Code alone replace `.agents` with `.claude`. In a plugin install, the agent can resolve the same script from the skill folder.
 
 ```sh
-HERO=.agents/skills/spine-hero/scripts/hero.mjs
+HERO=.agents/skills/rig-hero/scripts/hero.mjs
 node "$HERO" doctor
 node "$HERO" init --yes --image manual --quality 2K --aspect 1:1 --video off
 ```
@@ -15,7 +15,7 @@ node "$HERO" create courier --brief "Original hill courier in profile at rest, s
 node "$HERO" status courier
 ```
 
-A request now exists in `.spine-hero/jobs/courier/request.json`. With the manual route, give the brief to your chosen supplier. If you have an approved piece already, use its original file. A square 2K master should be at least 2048 × 2048. For an opaque master omit `--transparent` at creation and provide a grayscale mask when rigging.
+A request now exists in `.rig-hero/jobs/courier/request.json`. With the manual route, give the brief to your chosen supplier. If you have an approved piece already, use its original file. A square 2K master should be at least 2048 × 2048. For an opaque master omit `--transparent` at creation and provide a grayscale mask when rigging.
 
 ```sh
 node "$HERO" import courier artwork/courier.png
@@ -42,7 +42,7 @@ node "$HERO" init --yes --image gemini --image-model 3 --quality 4K --aspect 2:3
 node "$HERO" create courier-c --refs ink,satchel --brief "Use the first image as the style anchor. Show an original courier carrying the second image's satchel, full body in profile." --transparent
 ```
 
-Review the files, model, cost and prompt. Only after explicit authorization, `node "$HERO" generate courier-c --allow-paid` submits a single request. For Nano Banana 2.1 choose `--image-model 2.1` and omit native transparency. [Read about all suppliers](../skills/spine-hero/references/providers.md).
+Review the files, model, cost and prompt. Only after explicit authorization, `node "$HERO" generate courier-c --allow-paid` submits a single request. For Nano Banana 2.1 choose `--image-model 2.1` and omit native transparency. [Read about all suppliers](../skills/rig-hero/references/providers.md).
 
 ## Compare, decide and approve
 
@@ -54,18 +54,18 @@ node "$HERO" compare artwork/courier.png --refs satchel --crop 820,945,300,256
 node "$HERO" status courier
 ```
 
-Each result has a report path. Inspect the candidate at display size and in detail. [Read the confidence method](../skills/spine-hero/references/comparison.md). Run `node "$HERO" review courier --job` and complete the [three visual rounds](../skills/spine-hero/references/review.md). Once the user approves the exact master, use its SHA-256 from `status`.
+Each result has a report path. Inspect the candidate at display size and in detail. [Read the confidence method](../skills/rig-hero/references/comparison.md). Run `node "$HERO" review courier --job` and complete the [three visual rounds](../skills/rig-hero/references/review.md). Once the user approves the exact master, use its SHA-256 from `status`.
 
 ```sh
 node "$HERO" approve courier --sha256 REVIEWED_HASH --note "Approved for setup"
 node "$HERO" motion courier-walk --from courier --brief "Two even strides, satchel trails the hips"
 ```
 
-With video off, fill in `.spine-hero/jobs/courier-walk/beats.json`. For other settings see [motion timing](../skills/spine-hero/references/reference-video.md).
+With video off, fill in `.rig-hero/jobs/courier-walk/beats.json`. For other settings see [motion timing](../skills/rig-hero/references/reference-video.md).
 
 ## Cut, animate and inspect
 
-Measure the guide using the [rigging instructions](../skills/spine-hero/references/rig.md). The agent writes `guide.json` from your source. The bundled example illustrates the schema and has no artistic assumptions about the courier.
+Measure the guide using the [rigging instructions](../skills/rig-hero/references/rig.md). The agent writes `guide.json` from your source. The bundled example illustrates the schema and has no artistic assumptions about the courier.
 
 ```sh
 node "$HERO" rig courier --guide guide.json --name courier-setup
@@ -80,11 +80,11 @@ node "$HERO" preview courier-idle --clip idle --mp4
 node "$HERO" review courier-idle
 ```
 
-The local sheet and optional video go in `.spine-hero/previews/`. The engine bundle is in `.spine-hero/rigs/courier-idle/`. Keep `rig.json`, `rig.atlas` and `images/` together. Verify the [engine capture](../skills/spine-hero/references/gate.md) before shipping.
+The local sheet and optional video go in `.rig-hero/previews/`. The engine bundle is in `.rig-hero/rigs/courier-idle/`. Keep `rig.json`, `rig.atlas` and `images/` together. Verify the [engine capture](../skills/rig-hero/references/gate.md) before shipping.
 
 ## Revise without changing the source
 
-Try the [offline demo](../skills/spine-hero/references/demo.md) with `node "$HERO" demo`. It includes a separate project, banked parts and a short timing film. For your own rig, [add armor](../skills/spine-hero/references/equipment.md) using `equip` or [match a recorded interval](../skills/spine-hero/references/reference-video.md) using `retime`. Each command creates a new revision and a review plan.
+Try the [offline demo](../skills/rig-hero/references/demo.md) with `node "$HERO" demo`. It includes a separate project, banked parts, a motion-capture timing film and an eight-second Veo 3.1 Lite gesture. For your own rig, [add armor](../skills/rig-hero/references/equipment.md) using `equip` or [match a recorded interval](../skills/rig-hero/references/reference-video.md) using `retime`. Each command creates a new revision and a review plan.
 
 Check the full figure, then inspect every suspect joint and contact. Copy the worksheet, record one specific observation and capture per check, and submit the file.
 
@@ -94,6 +94,23 @@ node "$HERO" review courier-idle --require-clear
 ```
 
 The last command checks the saved observations and rehashes the captures. Use it as a handoff check. Record the human decision separately.
+
+## Rebuild Relay’s gesture and equipment
+
+From the checkout, set `HERO` to an absolute path, then use an empty folder for the generated project. The following commands need no supplier or API key. The trace is an optional exercise with unfilled landmarks. The transfer uses the completed measurements.
+
+```sh
+HERO="$PWD/skills/rig-hero/scripts/hero.mjs"
+node "$HERO" demo
+cd rig-hero-demo
+node "$HERO" trace relay --ref casting --fps 24 --at 0,30,56,78,126,144,191 --chain near-arm,near-forearm,near-hand --name study
+node "$HERO" transfer relay --ref casting --guide magic-guide.json --name measured-magic
+node "$HERO" preview measured-magic --clip magic --mp4
+node "$HERO" equip dummy --loadout moon-loadout.json --name crescent
+node "$HERO" preview crescent --clip walk --mp4
+```
+
+Try another video using the [landmark workflow](../skills/rig-hero/references/reference-video.md). The [equipment guide](../skills/rig-hero/references/equipment.md) covers custom items and separation tests. Every transferred clip or changed loadout gets its own three-round review.
 
 ## Use from another agent or script
 

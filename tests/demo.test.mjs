@@ -4,12 +4,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { project, invoke } from './helpers.mjs';
-import { workspace, read, write, json, sha256 } from '../skills/spine-hero/scripts/lib/core.mjs';
-import { demoScene } from '../skills/spine-hero/scripts/demo/scene.mjs';
-import { demonstrations } from '../skills/spine-hero/scripts/demo/faults.mjs';
-import { inspectMotion } from '../skills/spine-hero/scripts/lib/inspect-motion.mjs';
-import { pose } from '../skills/spine-hero/scripts/lib/pose.mjs';
-import { inspect } from '../skills/spine-hero/scripts/lib/media.mjs';
+import { workspace, read, write, json, sha256 } from '../skills/rig-hero/scripts/lib/core.mjs';
+import { demoScene } from '../skills/rig-hero/scripts/demo/scene.mjs';
+import { demonstrations } from '../skills/rig-hero/scripts/demo/faults.mjs';
+import { inspectMotion } from '../skills/rig-hero/scripts/lib/inspect-motion.mjs';
+import { pose } from '../skills/rig-hero/scripts/lib/pose.mjs';
+import { inspect } from '../skills/rig-hero/scripts/lib/media.mjs';
 
 function example(t) {
   const parent = project(t);
@@ -30,7 +30,7 @@ test('standalone demo needs no init, no external scripts and never overwrites an
   assert.match(html, /Content-Security-Policy/);
   assert.doesNotMatch(html, /\b(?:fetch|eval)\(|<script[^>]+src=|\bhttps?:\/\//);
   assert.ok(existsSync(join(result.directory, 'index.md')));
-  assert.equal(invoke(ws, ['ref', 'verify']).verified.length, 9);
+  assert.equal(invoke(ws, ['ref', 'verify']).verified.length, 14);
   assert.match(invoke(parent, ['demo', '--out', 'Motion lab'], 2).error, /Already exists/);
   assert.match(invoke(parent, ['demo', '--out', '../outside'], 2).error, /Invalid project path/);
   assert.equal(readFileSync(result.player, 'utf8'), html);
@@ -143,12 +143,15 @@ test('a banked film changes timing and ground speed together, without borrowing 
   assert.match(invoke(ws, cmd, 2).error, /changed|unsupported/i);
 });
 
-test('all demo attachments match official Spine 4.2 world vertices through all six loops',
+test('demo attachments and alpha match official Spine 4.2 through every loop and equipment swap',
   { skip: !process.env.SPINE_CORE_MODULE }, async t => {
     const { ws } = example(t);
     const spine = await import(pathToFileURL(process.env.SPINE_CORE_MODULE));
     let samples = 0;
-    for (const id of ['dummy', 'relay']) {
+    for (const id of ['star', 'moon']) {
+      invoke(ws, ['equip', 'dummy', '--name', id, '--loadout', join(ws.root, id + '-loadout.json')]);
+    }
+    for (const id of ['dummy', 'relay', 'magic', 'star', 'moon']) {
       const file = name => ws.path('rigs', id, name);
       const atlas = new spine.TextureAtlas(readFileSync(file('rig.atlas'), 'utf8'));
       const rig = read(file('rig.json')), clips = read(file('clips.json'));
@@ -156,7 +159,7 @@ test('all demo attachments match official Spine 4.2 world vertices through all s
       const data = loader.readSkeletonData(rig);
       const skeleton = new spine.Skeleton(data);
       assert.equal(data.bones.length, 17);
-      assert.equal(data.animations.length, 6);
+      assert.equal(data.animations.length, id === 'magic' ? 7 : 6);
       assert.equal(atlas.pages.length, rig.slots.length);
       const vertices = new Float32Array(8);
       for (const [clip, meta] of Object.entries(clips)) {
@@ -169,6 +172,7 @@ test('all demo attachments match official Spine 4.2 world vertices through all s
           skeleton.updateWorldTransform(spine.Physics.update);
           for (const region of pose(rig, clip, time)) {
             const slot = skeleton.findSlot(region.id);
+            assert.ok(Math.abs(slot.color.a - region.alpha) < .0001, [id, clip, i, region.id, 'alpha'].join(' '));
             slot.getAttachment().computeWorldVertices(slot, vertices, 0, 2);
             const xs = vertices.filter((_, n) => n % 2 === 0), ys = vertices.filter((_, n) => n % 2 === 1);
             const err = Math.max(Math.abs(Math.max(...xs) - region.right), Math.abs(Math.min(...xs) - region.left),
@@ -180,5 +184,5 @@ test('all demo attachments match official Spine 4.2 world vertices through all s
       }
       assert.equal(inspectMotion(rig, clips, read(file('guide.json')).review).issues.length, 0);
     }
-    assert.ok(samples > 17000);
+    assert.ok(samples > 50000);
   });

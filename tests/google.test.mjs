@@ -4,10 +4,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fixture, setup } from './helpers.mjs';
-import { addReference, reference } from '../skills/spine-hero/scripts/lib/bank.mjs';
-import { approve, create, generate, importMedia, motion, status } from '../skills/spine-hero/scripts/lib/jobs.mjs';
-import { callGoogle, googleFileId } from '../skills/spine-hero/scripts/lib/google.mjs';
-import { initialize } from '../skills/spine-hero/scripts/lib/setup.mjs';
+import { addReference, reference } from '../skills/rig-hero/scripts/lib/bank.mjs';
+import { approve, create, generate, importMedia, motion, status } from '../skills/rig-hero/scripts/lib/jobs.mjs';
+import { callGoogle, googleFileId } from '../skills/rig-hero/scripts/lib/google.mjs';
+import { initialize } from '../skills/rig-hero/scripts/lib/setup.mjs';
 
 const key = 'fixture-token';
 const allowed = { 'allow-paid': true };

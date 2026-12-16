@@ -1,5 +1,5 @@
 {
-  "name": "spine-hero-skill",
+  "name": "rig-hero-skill",
   "owner": {
     "name": "enoch3712"
   },
@@ -8,10 +8,10 @@
   },
   "plugins": [
     {
-      "name": "spine-hero",
+      "name": "rig-hero",
       "source": "./",
-      "description": "Create and rig original 2D characters. Bank references, compare candidates, prepare 2K or 4K masters, export Spine 4.2 rigs and check animation captures.",
-      "version": "1.1.0"
+      "description": "Build 2D skeletal animation from art and video. Compare references, rig 2K or 4K characters, swap equipment, transfer gestures and review Spine 4.2 exports.",
+      "version": "2.0.0"
     }
   ]
 }

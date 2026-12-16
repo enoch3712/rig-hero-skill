@@ -1,4 +1,0 @@
-interface:
-  display_name: "Spine Hero Creation"
-  short_description: "Create a 2K or 4K master from a character brief"
-  default_prompt: "Use $spine-create to prepare an original character master from my brief."

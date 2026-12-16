@@ -1,93 +1,109 @@
-# Spine Hero
+# Rig Hero
 
-**Six skills for Codex and Claude Code to turn original character art into a Spine 4.2 rig.** Start with a brief, a reference folder, an approved master or an existing skeleton. Equip a different outfit and keep the motion.
+**Agentic 2D skeletal animation for Codex and Claude Code.** Give your agent a brief, a drawing or an existing rig. Build a reference bank, create the character, transfer movement and review the result. The included exporter writes editable Spine 4.2 files.
 
-[Watch the 44-second walkthrough](examples/relay.mp4) · [Download the interactive player](https://github.com/enoch3712/spine-hero-skill/releases/download/v1.1.0/Spine-Hero-Relay.html) · [Get both rigs](https://github.com/enoch3712/spine-hero-skill/releases/download/v1.1.0/Spine-Hero-Relay.zip)
+[Watch the walkthrough](examples/relay.mp4) · [Download the offline player](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.0/Rig-Hero-Relay.html) · [Get the editable project](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.0/Rig-Hero-Relay.zip) · [Browse 11 GIFs and films](examples/README.md)
 
-![A wooden mannequin and Relay, an original armored track courier, run, jump and walk in sync](examples/steps/01-motion.gif)
+![A wooden mannequin and Relay, an original armored courier, run, jump and walk in sync](examples/steps/01-motion.gif)
 
-## Try it without an account
+[Image to skeleton](#image-to-skeleton) · [Veo to keyframes](#veo-to-keyframes) · [Armor and weapons](#armor-and-weapons) · [Venom Spider](#venom-spider) · [Upgrading from Spine Hero](docs/install.md#upgrading-from-spine-hero)
 
-With **Node.js 22+**, run this in an empty working directory.
+## Install
 
-```sh
-npx --yes github:enoch3712/spine-hero-skill#v1.1.0 demo
-```
-
-Open `spine-hero-demo/index.html`. Pause, step through a clip, switch on the skeleton, add armor one piece at a time or hunt for three planted mistakes. The player runs offline. The [example project](skills/spine-hero/references/demo.md) includes two editable bundles, a reference film and nine armor drawings.
-
-## Install the skills
-
-In your own project directory, run the installer. Media operations also need [FFmpeg and ffprobe](https://ffmpeg.org/download.html).
+With **Node.js 22+**, run this from your project. Media processing also needs [FFmpeg and ffprobe](https://ffmpeg.org/download.html).
 
 ```sh
-npx --yes github:enoch3712/spine-hero-skill#v1.1.0 init
+npx --yes github:enoch3712/rig-hero-skill#v2.0.0 init
 ```
 
-Choose Codex, Claude Code or both. The installer asks about the agent model, art supplier, resolution, aspect ratio, optional video and review count. Defaults are the current session, manual artwork, 2K, video off and **three adversarial rounds**. A missing supplier can be scaffolded as a project skill. Open a new session after installing.
+Choose Codex, Claude Code or both. The installer asks about the agent model, art supplier, quality, aspect ratio, optional video and review count. Defaults are the current session, manual artwork, 2K, video off and **three adversarial rounds**. It can build a starter skill for a missing supplier. Start a new agent session after installing.
 
-[Native plugin installs, updates and unattended setup](docs/install.md) · [Full CLI workflow](docs/workflow.md)
+[Native plugins, updates and unattended setup](docs/install.md) · [CLI workflow](docs/workflow.md) · [Suppliers and 2K/4K dimensions](skills/rig-hero/references/providers.md)
 
-> Make a 2D courier in profile. Use my helmet study as the style anchor. Show me the differences before rigging. Keep the armor removable. Match my running clip and show the worst frame from each review round.
+> Use my helmet study as the style anchor for an original courier. Compare the designs before rigging. Keep the armor removable. Match the gesture in my video and show me the worst frame from each review round.
 
 | Task | Codex | Claude Code |
 |---|---|---|
-| Configure models, media and review | `$spine-init` | `/spine-init` |
-| Bank references, crops, parts and video | `$spine-reference` | `/spine-reference` |
-| Compare similarity, confidence or exact pixels | `$spine-compare` | `/spine-compare` |
-| Create or import a 2K or 4K master | `$spine-create` | `/spine-create` |
-| Rig, animate, retime and change equipment | `$spine-hero` | `/spine-hero` |
-| Challenge the result and record defects | `$spine-review` | `/spine-review` |
+| Configure models, media and review | `$rig-init` | `/rig-init` |
+| Save references, crops, parts and video | `$rig-reference` | `/rig-reference` |
+| Compare similarity, confidence or exact pixels | `$rig-compare` | `/rig-compare` |
+| Create or import a 2K or 4K master | `$rig-create` | `/rig-create` |
+| Rig, transfer motion and change equipment | `$rig-hero` | `/rig-hero` |
+| Challenge the result and record defects | `$rig-review` | `/rig-review` |
 
-These are folder installs. Native plugins add a namespace, for example `$spine-hero:spine-review` in Codex or `/spine-hero:spine-review` in Claude Code. Plain language works in both.
+These names work with folder installs. Native plugins add a namespace, such as `$rig-hero:rig-review` in Codex or `/rig-hero:rig-review` in Claude Code. Both understand plain language.
 
-## How Relay was built
+## Try it without an account
 
-### 1 · Make the movement readable
+```sh
+npx --yes github:enoch3712/rig-hero-skill#v2.0.0 demo
+```
 
-Start with a wooden mannequin. Check the shoulders, hips, knees and ankles before spending time on the costume. Both characters use the same 17 bones. For your own painting, [measure the joints and cut the parts](skills/spine-hero/references/rig.md). The exporter checks that they reconstruct the approved master at rest.
+Open `rig-hero-demo/index.html`. The [motion lab](skills/rig-hero/references/demo.md) runs offline. Scrub a clip, inspect joints, save a loadout or hunt for planted mistakes. The example creates an isolated project with three editable rigs, two reference films and 14 bank entries. It leaves your agent configuration alone.
 
-![Mannequin beside its joint overlay during idle, walking and a jump](examples/steps/02-rig.gif)
+## Image to skeleton
 
-### 2 · Set timing from a reference
+Relay started with an original helmet study. Google Flow used the helmet as a reference for a 2K character portrait. We marked the joints on the portrait, prepared a separate sheet to fill hidden edges and fitted nine drawings to a **17-bone skeleton**. Choose **Build** in the player to pause at each stage. For your own artwork, the [single-image workflow](skills/rig-hero/references/rig.md) checks that the pieces reconstruct the approved master at rest.
 
-Use manual beats or a video. These side views come from the [CMU Graphics Lab](examples/README.md). One run cycle takes 44 frames at 60 fps. The mannequin uses the observed timing and arm swing, with its own leg lengths and foot contacts. [Retiming](skills/spine-hero/references/reference-video.md) fits an authored clip to two marked beats.
+![The source portrait gains joint marks as the separated drawings assemble into a skeleton that walks](examples/steps/08-build.gif)
 
-![Motion-capture points play alongside the keyed walk and run](examples/steps/03-timing.gif)
+## Veo to keyframes
 
-### 3 · Put on the armor
+The left side is a real **Veo 3.1 Lite** clip generated in Flow from the portrait. The right side plays the new Spine animation. The agent marks shoulder, elbow, wrist and glove positions on selected frames. The CLI converts those directions to local rotations while preserving the target limb lengths. The open palm, light and follow-through are authored separately.
 
-Nine drawings cover both sides of the body. The scarf gets its own bone. In the player’s **Armor** view, choose pieces and select **Save loadout**. Apply that [loadout](skills/spine-hero/references/equipment.md) in the demo project to export a new rig. The command checks that every animation key stayed intact.
+![Relay draws a hand to the chest, opens the palm, holds a turquoise star and returns to rest beside the Veo video](examples/steps/09-magic.gif)
 
-![Boots, plates, gloves, scarf and helmet appear while the mannequin keeps running](examples/steps/04-armor.gif)
+Try **Magic → Starlight → Bones** in the player. Step through the source at 24 fps. [See the measured guide](skills/rig-hero/assets/demo/gesture.json) or [repeat the transfer with another video](skills/rig-hero/references/reference-video.md). Video is optional. You can also key a movement from a written beat sheet.
 
-### 4 · Generate and compare a look
+## Armor and weapons
 
-For the artwork, we started with an original helmet in Google Flow. Nano Banana 3 used it as the reference for a 2K courier study. Comparing the helmet crop gave **75.21% similarity** and **75/100 confidence**. The first describes palette and detail. The second grades the available evidence. Inspect the fins, ear disc and visor yourself.
+Nine removable drawings cover both sides of the body. The scarf has its own bone. Choose pieces in **Armor**, then use **Weapons** to leave the cosmetic belt slot empty or select a star or crescent wand. **Save loadout** exports both choices together.
+
+![The wooden runner gains boots, plates, gloves, a scarf and a helmet](examples/steps/04-armor.gif)
+
+![Two decorative wand variants switch in the same belt slot during a walk and run](examples/steps/10-weapons.gif)
+
+Apply the [loadout](skills/rig-hero/references/equipment.md) to make a new bundle. The CLI checks that the animation keys stayed intact, the belt anchor holds and the wand stays clear of the scarf.
+
+## References and confidence
+
+Bank reusable [reference elements](skills/rig-reference/SKILL.md) or start from text alone. Choose manual import, Flow, the Gemini API or a supplier skill. Nano Banana 2.1 and 3 have separate 2K and 4K quality targets.
 
 ![The source helmet and courier study with the matching crop and two separate scores](examples/steps/05-style.gif)
 
-Keep a [reference bank](skills/spine-reference/SKILL.md) or start from text alone. Choose manual import, Flow, the [Gemini API](skills/spine-hero/references/providers.md) or a supplier skill. Nano Banana 2.1 and 3 support 2K and 4K. [How comparison works](skills/spine-hero/references/comparison.md)
+The original helmet and the crop from the courier scored **75.21% similarity** and **75/100 evidence confidence**. Similarity describes palette and detail. Confidence grades the evidence available for that measurement. Compare the fins, ear disc and visor by eye. [How to read the scores](skills/rig-hero/references/comparison.md)
 
-### 5 · Try to break it
+## Timing and movement
 
-[Spine Review](skills/spine-review/SKILL.md) challenges placement, continuity and contact in separate rounds. Below, a test copy has a loose glove, a single bad helmet key and a sliding foot. Each defect triggers a real check. The original courier stays untouched.
+A wooden mannequin makes shoulder, hip, knee and ankle errors easier to see. These side views use [CMU motion capture](examples/README.md#motion-data) for cadence and arm swing. The rig keeps its proportions and foot contacts. One run cycle takes 44 frames at 60 fps.
 
-![Three planted failures and their corrected frames, with the glove, helmet and planted foot highlighted](examples/steps/06-review.gif)
+![Mannequin beside its joint overlay during idle, walking and a jump](examples/steps/02-rig.gif)
 
-A clean scan still needs eyes. The agent records specific observations and capture hashes, fixes defects in a new revision and repeats the rounds. [Review evidence](skills/spine-hero/references/review.md), [target-engine checks](skills/spine-hero/references/gate.md) and human approval are separate.
+![Motion-capture points play alongside the keyed walk and run](examples/steps/03-timing.gif)
 
-### 6 · Reuse the rig
+![Six base loops on one courier rig covering idle, walk, run, jump, cheer and bow](examples/steps/07-moves.gif)
 
-![Six loops on the same courier rig covering idle, walk, run, jump, cheer and bow](examples/steps/07-moves.gif)
+## Three adversarial rounds
 
-[Full-resolution video](https://github.com/enoch3712/spine-hero-skill/releases/download/v1.1.0/Spine-Hero-Relay.mp4) · [Source studies, prompts and individual videos](examples/README.md)
+[Rig Review](skills/rig-review/SKILL.md) challenges placement, continuity and contact. A temporary copy below has a loose glove, one bad helmet key and a sliding foot. Each defect triggers a real check.
+
+![The checker flags three deliberate faults and shows the corrected versions](examples/steps/06-review.gif)
+
+A clean scan still needs eyes. The agent records specific observations and capture hashes, fixes defects in a new revision and repeats the rounds. [Review evidence](skills/rig-hero/references/review.md), [target-engine checks](skills/rig-hero/references/gate.md) and human approval are separate.
+
+## Venom Spider
+
+This example follows a spider through six animations on a 59-bone rig. Watch eight legs fold and settle in the death animation. The overlay tracks the joints during idle, walk, bite, hurt, thrown and death.
+
+![The Venom Spider's joint overlay and game render show six clips ending with the legs folding in the death pose](examples/steps/11-spider.gif)
+
+[Watch in Full HD](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.0/11-spider.mp4) · [Footage rights](examples/NOTICE.md). This is a recording of an existing game rig. The editable examples all use Relay.
 
 ## Local work and limits
 
-- Private references, requests, reports and bundles live in the Git-ignored `.spine-hero/` folder. No game-specific assets or credentials are required.
+- Private references, requests, reports and bundles live in the Git-ignored `.rig-hero/` folder. Existing projects keep their original workspace.
 - The demo and local checks make no provider calls. Gemini generation requires `GEMINI_API_KEY` and `generate ID --allow-paid`. One submission per job. No automatic paid retries or provider changes.
-- The exporter supports rigid regions and linear bone keys. Use your own toolchain for weighted meshes, constraints, runtime switching and final engine captures.
-- No npm runtime dependencies. Run `npm run check` and `npm test` from a checkout. See [verification](docs/verification.md).
+- The exporter supports rigid regions and linear rotation, translation and opacity keys. Use your engine toolchain for weighted meshes, constraints and live skin switching. The agent can review captures of those rigs.
+- The CLI has no npm runtime dependencies. Run `npm run check` and `npm test` from a checkout. See [verification](docs/verification.md).
 
-[MIT](LICENSE) covers the project code, skill text and original Relay examples. [Motion data credits and terms](examples/README.md) apply separately. User artwork and third-party tools retain their own rights. Spine Hero is an independent project. Spine is a product of Esoteric Software. Review the [Spine runtime terms](https://esotericsoftware.com/spine-runtime-license).
+[MIT](LICENSE) covers the project code, skill text and original Relay examples. [Motion data terms](examples/README.md#motion-data) and the [game footage notice](examples/NOTICE.md) apply separately. User artwork and third-party tools retain their own rights. Rig Hero is independent of Esoteric Software. Review the [Spine runtime terms](https://esotericsoftware.com/spine-runtime-license).

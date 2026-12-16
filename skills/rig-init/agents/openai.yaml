@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rig Hero Setup"
+  short_description: "Set up agents, art suppliers, and resolution"
+  default_prompt: "Use $rig-init to configure this project for my coding agent and art providers."
