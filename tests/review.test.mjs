@@ -5,6 +5,7 @@ import { join, relative } from 'node:path';
 import { fixture, invoke, project, setup } from './helpers.mjs';
 import { read, workspace, write } from '../skills/rig-hero/scripts/lib/core.mjs';
 import { inspectMotion } from '../skills/rig-hero/scripts/lib/inspect-motion.mjs';
+import { worldTransforms } from '../skills/rig-hero/scripts/lib/pose.mjs';
 import { demoScene } from '../skills/rig-hero/scripts/demo/scene.mjs';
 import { review } from '../skills/rig-hero/scripts/lib/review.mjs';
 import { demo } from '../skills/rig-hero/scripts/demo/project.mjs';
@@ -98,8 +99,35 @@ test('a contact, pin, seam, range or free-bone typo cannot disable a check silen
     { bounds: [20, 10, 5, 0] }, { contacts: [{}] }, { pin: [] }, { pins: [{}] }, { free: ['missing'] },
     { pins: [{ bone: 'hip', target: 'hip', point: [0, 0], to: [0, 0], tolerance: 2 }] },
     { seams: [{ a: 'head', b: 'nonexistent', bone: 'head', radius: 2 }] },
+    { floor: { slots: ['far-foot'], y: 0, levels: { typo: 21 }, tolerance: 1 } },
+    { floor: { slots: ['far-foot'], y: 0, levels: { 'far-foot': Infinity }, tolerance: 1 } },
+    { spacing: [{ clip: null, a: 'near-foot', b: 'far-foot', x: [95, 78] }] },
+    { spacing: [{ clip: 'unknown', a: 'near-foot', b: 'far-foot', y: [18, 24] }] },
+    { spacing: [{ clip: 'run', a: 'near-foot', b: 'far-foot' }] },
+    { spacing: [{ clip: 'run', a: 'near-foot', b: 'wrong', x: [0, 5] }] },
     { contacts: [{ clip: 'run', bone: 'near-foot', point: [0, 0], from: 0, to: 12, floor: 0, tolerance: 1 }] },
   ]) assert.throws(() => inspectMotion(dummy, clips, rules), /Review guide/);
+});
+
+test('a planted but reversed stance from the original gesture fails the ankle and knee spacing check', () => {
+  const { magic } = demoScene();
+  const { rig, clips, guide } = magic;
+  const spacing = guide.review.spacing.filter(s => s.clip === 'magic');
+  assert.equal(spacing.length, 2);
+  assert.deepEqual(inspectMotion(rig, clips, { spacing }).issues, []);
+  // Reproduce the reported pose. Both boots still have level, stationary soles.
+  const bone = id => rig.bones.find(b => b.name === id);
+  bone('hip').y = 634.5;
+  for (const [side, x, thigh, foot] of [['near', 9, 18.44858, 1.01226], ['far', -9, .91045, 18.55039]]) {
+    Object.assign(bone(side + '-thigh'), { x, y: 0, rotation: thigh });
+    bone(side + '-shin').rotation = -19.46084;
+    bone(side + '-foot').rotation = foot;
+  }
+  const contacts = guide.review.contacts.filter(c => c.clip === 'magic').map(c => ({ ...c, floor: 0 }));
+  const result = inspectMotion(rig, { magic: clips.magic }, { contacts, spacing });
+  assert.ok(result.issues.every(i => i.code.startsWith('pose-spacing-') && i.clip === 'magic'));
+  assert.deepEqual(result.issues.filter(i => i.code === 'pose-spacing-x').map(i => i.bone).sort(),
+    ['near-foot/far-foot', 'near-shin/far-shin']);
 });
 
 test('contact checks preserve nearby starts even at a rounded sample boundary', () => {
@@ -126,7 +154,16 @@ test('scan includes midpoints, attachment offsets, boundaries, loop endpoints an
     assert.ok(codes.includes(expected), expected);
   }
   assert.equal(report.issues.find(i => i.code === 'joint-drift').time, .001);
-  assert.equal(report.issues.find(i => i.code === 'position-pop').time, .0005);
+  // The moving parent can make either half of the same key span faster.
+  // Check the actual speed at each half-step as well as the reported time.
+  const at = time => worldTransforms(relay, 'run', time).get(id);
+  const fastest = [.0005, .001, .0015, .002].map(time => {
+    const a = at(time - .0005), b = at(time);
+    return { time, speed: Math.hypot(b.x - a.x, b.y - a.y) / .0005 };
+  }).sort((a, b) => b.speed - a.speed)[0];
+  const pop = report.issues.find(i => i.code === 'position-pop');
+  assert.equal(pop.time, fastest.time);
+  assert.equal(pop.value, Number(fastest.speed.toFixed(6)));
   relay.animations.run.bones[id].rotate.at(-1).value += 36;
   assert.ok(inspectMotion(relay, clips).issues.some(i => i.code === 'loop-angle'));
 });

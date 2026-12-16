@@ -443,6 +443,10 @@
     ]
   },
   "review": {
+    "spacing": [
+      { "clip": "magic", "a": "near-foot", "b": "far-foot", "x": [78, 96], "y": [18, 24] },
+      { "clip": "magic", "a": "near-shin", "b": "far-shin", "x": [51, 69], "y": [18, 33] }
+    ],
     "swaps": [
       [
         "near-hand",
@@ -479,7 +483,7 @@
         ],
         "from": 0,
         "to": 8,
-        "floor": 0,
+        "floor": 21,
         "tolerance": 2.4
       }
     ]

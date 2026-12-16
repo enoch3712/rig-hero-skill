@@ -5,7 +5,7 @@ Choose either the folder installer or a native plugin. The six skills share one 
 ## Folder installer
 
 ```sh
-npx --yes github:enoch3712/rig-hero-skill#v2.0.0 init
+npx --yes github:enoch3712/rig-hero-skill#v2.0.1 init
 ```
 
 The first `--yes` lets npx fetch the pinned package. To skip the installer questions too, put `--yes` **after** `init`. In noninteractive mode the defaults apply to omitted choices. The installer never makes a media request.
@@ -13,7 +13,7 @@ The first `--yes` lets npx fetch the pinned package. To skip the installer quest
 For a checkout, download the source archive or clone a shallow copy. From the project where the skills should run, use the absolute path to the checkout.
 
 ```sh
-git clone --depth 1 --branch v2.0.0 https://github.com/enoch3712/rig-hero-skill.git
+git clone --depth 1 --branch v2.0.1 https://github.com/enoch3712/rig-hero-skill.git
 node rig-hero-skill/skills/rig-hero/scripts/hero.mjs init --harness both --yes
 ```
 
@@ -70,8 +70,8 @@ A project with `.spine-hero/config.json` continues to use `.spine-hero/` for its
 For a **folder installation**, run these commands from the original project.
 
 ```sh
-npx --yes github:enoch3712/rig-hero-skill#v2.0.0 init --retire-v1 --dry-run
-npx --yes github:enoch3712/rig-hero-skill#v2.0.0 init --retire-v1 --yes
+npx --yes github:enoch3712/rig-hero-skill#v2.0.1 init --retire-v1 --dry-run
+npx --yes github:enoch3712/rig-hero-skill#v2.0.1 init --retire-v1 --yes
 ```
 
 Read the `legacy` plan before applying it. The installer uses your previous harness and scope unless you specify others. It backs up v1 copies only if the installer stamp and folder hash still match. Project backups go under `retired-skills/<harness>/` in the active workspace. User-scope backups go under `~/.agents/rig-hero-backups/` or `~/.claude/rig-hero-backups/`. Each backup keeps the original directory name and stamp. To restore, move that folder back to the reported `original` location after checking the path is empty. Without `--retire-v1` all v1 folders stay in place. Move edited or unmanaged copies yourself after saving your changes.

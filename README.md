@@ -2,7 +2,7 @@
 
 **Agentic 2D skeletal animation for Codex and Claude Code.** Give your agent a brief, a drawing or an existing rig. Build a reference bank, create the character, transfer movement and review the result. The included exporter writes editable Spine 4.2 files.
 
-[Watch the walkthrough](examples/relay.mp4) · [Download the offline player](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.0/Rig-Hero-Relay.html) · [Get the editable project](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.0/Rig-Hero-Relay.zip) · [Browse 11 GIFs and films](examples/README.md)
+[Watch the walkthrough](examples/relay.mp4) · [Download the offline player](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.1/Rig-Hero-Relay.html) · [Get the editable project](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.1/Rig-Hero-Relay.zip) · [Browse 11 GIFs and films](examples/README.md)
 
 ![A wooden mannequin and Relay, an original armored courier, run, jump and walk in sync](examples/steps/01-motion.gif)
 
@@ -13,7 +13,7 @@
 With **Node.js 22+**, run this from your project. Media processing also needs [FFmpeg and ffprobe](https://ffmpeg.org/download.html).
 
 ```sh
-npx --yes github:enoch3712/rig-hero-skill#v2.0.0 init
+npx --yes github:enoch3712/rig-hero-skill#v2.0.1 init
 ```
 
 Choose Codex, Claude Code or both. The installer asks about the agent model, art supplier, quality, aspect ratio, optional video and review count. Defaults are the current session, manual artwork, 2K, video off and **three adversarial rounds**. It can build a starter skill for a missing supplier. Start a new agent session after installing.
@@ -36,7 +36,7 @@ These names work with folder installs. Native plugins add a namespace, such as `
 ## Try it without an account
 
 ```sh
-npx --yes github:enoch3712/rig-hero-skill#v2.0.0 demo
+npx --yes github:enoch3712/rig-hero-skill#v2.0.1 demo
 ```
 
 Open `rig-hero-demo/index.html`. The [motion lab](skills/rig-hero/references/demo.md) runs offline. Scrub a clip, inspect joints, save a loadout or hunt for planted mistakes. The example creates an isolated project with three editable rigs, two reference films and 14 bank entries. It leaves your agent configuration alone.
@@ -57,13 +57,13 @@ Try **Magic → Starlight → Bones** in the player. Step through the source at 
 
 ## Armor and weapons
 
-Nine removable drawings cover both sides of the body. The scarf has its own bone. Choose pieces in **Armor**, then use **Weapons** to leave the cosmetic belt slot empty or select a star or crescent wand. **Save loadout** exports both choices together.
+Choose any of nine pieces in **Armor**. Open **Weapons** to switch between the star and crescent wands in the front hand. Choose **Empty** to remove the wand. **Save loadout** exports the current armor and wand together.
 
 ![The wooden runner gains boots, plates, gloves, a scarf and a helmet](examples/steps/04-armor.gif)
 
-![Two decorative wand variants switch in the same belt slot during a walk and run](examples/steps/10-weapons.gif)
+![A star wand switches to a crescent in the foreground hand while the courier keeps walking](examples/steps/10-weapons.gif)
 
-Apply the [loadout](skills/rig-hero/references/equipment.md) to make a new bundle. The CLI checks that the animation keys stayed intact, the belt anchor holds and the wand stays clear of the scarf.
+Apply the [loadout](skills/rig-hero/references/equipment.md) to make a new bundle. Both designs share a wrist anchor and the same animation keys. The glove covers the handle. Review checks that the wand stays attached and clear of the head, scarf and feet.
 
 ## References and confidence
 
@@ -89,7 +89,7 @@ A wooden mannequin makes shoulder, hip, knee and ankle errors easier to see. The
 
 ![The checker flags three deliberate faults and shows the corrected versions](examples/steps/06-review.gif)
 
-A clean scan still needs eyes. The agent records specific observations and capture hashes, fixes defects in a new revision and repeats the rounds. [Review evidence](skills/rig-hero/references/review.md), [target-engine checks](skills/rig-hero/references/gate.md) and human approval are separate.
+Both feet can stay planted in the wrong pose. The gesture example also checks the direction and spacing of the knees and ankles against the source stance. The agent records observations and capture hashes, fixes defects in a new revision and repeats the rounds. [Review evidence](skills/rig-hero/references/review.md), [target-engine checks](skills/rig-hero/references/gate.md) and human approval are separate.
 
 ## Venom Spider
 
@@ -97,7 +97,7 @@ This example follows a spider through six animations on a 59-bone rig. Watch eig
 
 ![The Venom Spider's joint overlay and game render show six clips ending with the legs folding in the death pose](examples/steps/11-spider.gif)
 
-[Watch in Full HD](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.0/11-spider.mp4) · [Footage rights](examples/NOTICE.md). This is a recording of an existing game rig. The editable examples all use Relay.
+[Watch in Full HD](https://github.com/enoch3712/rig-hero-skill/releases/download/v2.0.1/11-spider.mp4) · [Footage rights](examples/NOTICE.md). This is a recording of an existing game rig. The editable examples all use Relay.
 
 ## Local work and limits
 

@@ -48,6 +48,7 @@ export function controls(data, render) {
   const labels = ['Thigh', 'Shin', 'Boot', 'Chest', 'Shoulder', 'Bracer', 'Glove', 'Scarf', 'Helmet'];
   const parts = new Set(items);
   let mode = 'motion', clip = 'run', phase = .38, fault = 0, bones = false, armor = true, weapon = 'none';
+  let firstSwap = true;
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now(), frozen = false;
   const set = (btn, on) => btn.setAttribute('aria-pressed', String(on));
   function options(container, values, active, onChange) {
@@ -96,7 +97,7 @@ export function controls(data, render) {
       motion: 'One 17-bone rig drives both characters. Toggle the bones to inspect the joints, or remove the armor without restarting the motion.',
       reference: 'A side view of CMU motion capture drives the timing and arm swing. The mannequin uses its own limb lengths, foot contacts and balance.',
       armor: 'Choose pieces, then save your selection as relay-loadout.json. Use it with the equip command in the example project. Both sides share one drawing.',
-      weapons: 'Choose a cosmetic wand or leave the belt empty. Try a different move and check the gold anchor with Bones. Save loadout includes your armor choices.',
+      weapons: 'Switch wands in the front hand without interrupting the movement. Bones shows the hand anchor in gold. Save loadout includes your armor choices.',
       build: 'Mark joints on the portrait, fill the hidden edges on a separate sheet, then fit each drawing to its pivot. Choose a stage to pause there.',
       magic: 'Veo 3.1 Lite is on the left. The right uses marked shoulder, elbow, wrist and glove positions from this clip. Bones shows both traces. Step with the arrow keys at 24 fps.',
       art: 'The full character used this helmet as its reference in Google Flow. The scores compare the original 2K files. Palette and detail cannot establish stylistic identity.',
@@ -109,6 +110,7 @@ export function controls(data, render) {
       mode === 'build' ? 'Portrait to skeleton' : names[clip]) + '. ' + hint);
     options('modes', modes, id => id === mode, id => {
       mode = id;
+      if (mode === 'weapons' && firstSwap) { weapon = 'star'; firstSwap = false; }
       if (stops[mode]) phase = 0;
       if (mode === 'reference' && !data.capture[clip]) clip = 'run';
       if (mode === 'review') phase = playing ? .5 : data.faults[fault].phase;
@@ -143,7 +145,7 @@ export function controls(data, render) {
     if (mode === 'weapons') {
       if (y < 115 || y > 545) return;
       const choice = Math.abs(x - 184) <= 112 ? 'star' : Math.abs(x - 433) <= 112 ? 'moon' : null;
-      if (choice) { weapon = weapon === choice ? 'none' : choice; refresh(); }
+      if (choice) { weapon = choice; refresh(); }
       return;
     }
     const col = Math.round((x - 150) / 158), row = Math.round((y - 179) / 145);
@@ -168,7 +170,7 @@ export function controls(data, render) {
       selection.review ??= { seams: [] };
       selection.review.seams.push(seam);
       selection.review.pins = [pin];
-      if (parts.has('scarf')) selection.review.separate = [separate];
+      selection.review.separate = separate.filter(([id]) => id !== 'scarf' || parts.has('scarf'));
     }
     const blob = new Blob([JSON.stringify(selection, null, 2) + '\n'], { type: 'application/json' });
     const link = document.createElement('a');

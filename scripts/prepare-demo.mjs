@@ -19,7 +19,7 @@ const config = {
   },
   armor: {
     torso: [86, 141, 1.03, 0], arm: [258, 56, .80, 14], forearm: [414, 49, .69, -21],
-    hand: [73, 228, .49, -19], thigh: [253, 210, 1.02, 0], shin: [435, 211, 1.02, 10],
+    hand: [73, 228, .49, -19], thigh: [253, 210, 1.02, 0], shin: [435, 211, 1.02, 11],
     foot: [64, 431, .707, 0], head: [244, 458, .84, 0], scarf: [473, 420, .94, 0],
   },
 };
@@ -95,9 +95,9 @@ for (const [skin, parts] of Object.entries(config)) {
     const a = rotation * Math.PI / 180;
     const x = +(dx * Math.cos(a) - dy * Math.sin(a)).toFixed(4);
     const y = +(dx * Math.sin(a) + dy * Math.cos(a)).toFixed(4);
-    // The wooden studies include short stubs of the adjoining part. Trim the
-    // duplicate ends around the actual socket, retaining the ball on the child.
-    if (skin === 'mannequin') {
+    // Clip hidden joint extensions in bone coordinates before resampling.
+    // On the wooden figure the socket ball belongs to the child drawing.
+    if (skin === 'mannequin' || name === 'shin') {
       for (let v = 0; v < src.height; v++) for (let u = 0; u < src.width; u++) {
         const rx = (src.left + u - 4 * px) * size / 4;
         const ry = (4 * py - src.top - v) * size / 4;
@@ -105,7 +105,15 @@ for (const [skin, parts] of Object.entries(config)) {
         const down = -rx * Math.sin(a) - ry * Math.cos(a);
         const end = (pos, radius) => down > pos && Math.hypot(across, down - pos) > radius;
         const start = radius => down < 0 && Math.hypot(across, down) > radius;
-        if ((name === 'arm' && end(60, 11)) || (name === 'forearm' && start(11)) ||
+        if (skin === 'armor') {
+          // The calf on the study flares below the boot opening. Taper it
+          // inside the cuff and keep a round socket for the ankle roll.
+          const inset = Math.min(1, Math.max(0, (down - 62) / 21));
+          const radius = 28 - 16 * inset * inset * (3 - 2 * inset);
+          if ((down > 62 && Math.abs(across) > radius) || end(96, 12)) {
+            src.bytes.writeUInt32LE(0, (v * src.width + u) * 4);
+          }
+        } else if ((name === 'arm' && end(60, 11)) || (name === 'forearm' && start(11)) ||
             (name === 'thigh' && (end(94, 15) || start(23))) || (name === 'shin' && start(17)) ||
             (name === 'foot' && start(10)) || (name === 'hand' && start(6))) {
           src.bytes.writeUInt32LE(0, (v * src.width + u) * 4);

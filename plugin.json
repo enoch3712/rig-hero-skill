@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rig-hero",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Build 2D skeletal animation from art and video. Compare references, rig 2K or 4K characters, swap equipment, transfer gestures and review Spine 4.2 exports.",
   "author": {
     "name": "enoch3712",

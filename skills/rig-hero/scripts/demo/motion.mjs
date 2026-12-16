@@ -6,6 +6,11 @@ const wrap = f => f - Math.floor(f);
 const blend = (a, b, t) => a + (b - a) * t;
 const round = n => +n.toFixed(5);
 const sole = 23.5;
+// In the portrait the visible leg is slightly closer to the viewer. Keep the
+// two projected tracks parallel and use the same offsets in setup and in motion.
+const hipX = side => -6 * side;
+const ground = side => side > 0 ? 0 : 7;
+const stance = side => side > 0 ? -13 : 16;
 const touchdown = 68 / 96;
 const step = (a, b, time) => {
   const x = Math.max(0, Math.min(1, (time - a) / (b - a)));
@@ -91,7 +96,7 @@ function armSwing(track, phase, run) {
     return sum + (sample(t, 'r', a, b) + sample(t + .5, 'l', a, b)) / 6;
   }, 0);
   const arm = motion('clavicle', 'humerus'), forearm = motion('humerus', 'radius');
-  return run ? [arm * 1.65 + 15, forearm * 1.25 - 14] : [arm * 1.48 + 4, forearm * 1.14 - 1];
+  return run ? [arm * 1.65 + 15, forearm * 1.25 - 14] : [arm * 1.35 + 6, forearm * .77 + 23];
 }
 
 function keyPose(id, f, reference) {
@@ -103,8 +108,8 @@ function keyPose(id, f, reference) {
   const bend = jump ? curve(f, [[0, 0], [.152, 1], [.25, 0], [touchdown, 0], [.78, .78], [1, 0]]) : 0;
   const raise = cheer ? step(.09, .3, f) * (1 - step(.64, .89, f)) : 0;
   const bow = id === 'bow' ? step(.08, .43, f) * (1 - step(.58, .94, f)) : 0;
-  const hip = moving ? (run ? 190 - 10 * strideWave : 200 - 5.2 * strideWave) :
-    211.5 + (jump ? flight * 85 - bend * 56 : breath - raise * 2 - bow * 13);
+  const hip = moving ? (run ? 197 - 10 * strideWave : 206 - 5 * strideWave) :
+    215.1 + (jump ? flight * 85 - bend * 56 : .45 * breath - raise * 2 - bow * 8);
   const torso = moving ? (run ? -15 : -5) - 1.8 * strideWave :
     -3 - .9 * breath - 29 * bend - 7 * flight + raise * 8 - bow * 47;
   const angle = {
@@ -115,10 +120,10 @@ function keyPose(id, f, reference) {
   for (const [prefix, sign] of [['near-', 1], ['far-', -1]]) {
     const phase = wrap(f + (sign < 0 ? .5 : 0));
     const [x, y, foot] = moving ? stride(id, phase) : [
-      32 * sign + flight * (sign > 0 ? 37 : -77),
+      blend(stance(sign), sign > 0 ? 69 : -109, flight),
       sole + flight * (sign > 0 ? 152 : 134), flight * (sign > 0 ? -9 : -61),
     ];
-    const [thigh, shin] = leg(x - sign * 3, y - hip);
+    const [thigh, shin] = leg(x - hipX(sign), y - hip);
     let [arm, forearm] = moving ? armSwing(reference, phase, run) :
       [-9 - 5 * sign + breath * 2, 24 - 17 * sign + breath * 3];
     if (jump) {
@@ -135,8 +140,21 @@ function keyPose(id, f, reference) {
       arm += sign > 0 ? 21 * bow : -30 * bow;
       forearm += sign > 0 ? 13 * bow : -38 * bow;
     }
+    if (!moving && sign > 0) {
+      const carry = (1 - raise) * (1 - bow);
+      arm += 7 * carry;
+      forearm += (29 + 10 * bend) * carry;
+    }
+    let hand = forearm - 6 + 4 * sin(turn * phase);
+    // Distribute the captured upswing across the shoulder and elbow. The
+    // wrist stays in front of the visor even at the top of the running arc.
+    if (run) {
+      arm += .28 * Math.max(0, forearm - 60);
+      forearm = 48 + .5 * (forearm - 50);
+      hand = 37 + .33 * (hand - 38);
+    }
     Object.assign(angle, { [prefix + 'thigh']: thigh, [prefix + 'shin']: shin, [prefix + 'foot']: foot,
-      [prefix + 'arm']: arm, [prefix + 'forearm']: forearm, [prefix + 'hand']: forearm - 6 + 4 * sin(turn * phase) });
+      [prefix + 'arm']: arm, [prefix + 'forearm']: forearm, [prefix + 'hand']: hand });
   }
   return { hip, angle };
 }
@@ -152,7 +170,7 @@ export function buildMotion(capture, scale) {
   add('scarf', 'torso', -15, 117);
   for (const prefix of ['near-', 'far-']) {
     const side = prefix === 'near-' ? 1 : -1;
-    add(prefix + 'thigh', 'hip', side * 3, 0);
+    add(prefix + 'thigh', 'hip', hipX(side), ground(side));
     add(prefix + 'shin', prefix + 'thigh', 0, -97);
     add(prefix + 'foot', prefix + 'shin', 0, -96);
     add(prefix + 'arm', 'torso', -12 - 4 * side, 91);
@@ -161,7 +179,13 @@ export function buildMotion(capture, scale) {
   }
   const clips = {}, animations = {};
   const review = { bounds: [-250, -20, 250, 556].map(v => v * scale), contacts: [], pins: [] };
-  review.floor = { slots: ['near-foot', 'far-foot'], y: 0, tolerance: 1 };
+  // Measure the stagger independently of the solver. Walking, running and
+  // jumping deliberately cross the legs, so only check stationary poses.
+  review.spacing = [null, 'idle', 'cheer', 'bow'].flatMap(clip => [
+    { clip, a: 'near-foot', b: 'far-foot', x: [26 * scale, 32 * scale], y: [6 * scale, 8 * scale] },
+    { clip, a: 'near-shin', b: 'far-shin', x: [17 * scale, 23 * scale], y: [6 * scale, 11 * scale] },
+  ]);
+  review.floor = { slots: ['near-foot', 'far-foot'], y: 0, levels: { 'far-foot': ground(-1) * scale }, tolerance: 1 };
   for (const b of bones.filter(b => b.parent && !['hip', 'torso'].includes(b.name))) {
     review.pins.push({ bone: b.name, point: [0, 0], target: b.parent, to: [b.x, b.y], tolerance: .01 });
   }
@@ -189,7 +213,7 @@ export function buildMotion(capture, scale) {
       const windows = ref ? [[start, start + gait[id].flat]] : id === 'jump' ? [[0, .25], [touchdown, 1]] : [[0, 1]];
       for (const [a, b] of windows) {
         review.contacts.push({ clip: id, bone: side, point: [0, -sole * scale],
-          from: a * duration, to: b * duration, floor: 0, tolerance: scale * .8 });
+          from: a * duration, to: b * duration, floor: ground(side === 'near-foot' ? 1 : -1) * scale, tolerance: scale * .8 });
       }
     }
     animations[id] = { bones: tracks };

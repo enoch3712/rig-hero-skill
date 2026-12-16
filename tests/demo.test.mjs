@@ -72,6 +72,13 @@ test('equip rebuilds the exact courier from banked pieces and checks painted sea
     assert.deepEqual(readFileSync(path('armored', file)), readFileSync(path('relay', file)));
   }
   assert.equal(sha256(readFileSync(path('dummy', 'rig.json'))), hash);
+  const lowered = read(input);
+  lowered.items.find(i => i.name === 'far-foot').y -= 9;
+  const probe = join(result.directory, 'lowered.json');
+  write(probe, lowered);
+  const rear = invoke(ws, ['equip', 'dummy', '--loadout', probe, '--name', 'lowered'], 1);
+  assert.ok(rear.review.issues.some(f => f.code === 'below-floor' && f.clip === null && f.bone === 'far-foot'));
+  assert.ok(!rear.review.issues.some(f => f.code === 'below-floor' && f.bone === 'near-foot'));
   const preview = invoke(ws, ['preview', 'armored', '--clip', 'run', '--height', '180', '--mp4']);
   assert.equal(preview.frameCount, 44);
   assert.equal(inspect(preview.video).type, 'video');

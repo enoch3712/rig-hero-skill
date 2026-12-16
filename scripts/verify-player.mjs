@@ -76,10 +76,19 @@ try {
       await check('build-' + name);
     }
     await button('Weapons').click();
-    await button('Star wand').click();
+    assert.equal(await button('Star wand').getAttribute('aria-pressed'), 'true');
+    const frozenFrame = await page.locator('#scrub').inputValue();
+    const step = await page.locator('#stage').boundingBox();
+    for (const [x, choice] of [[433, 'Crescent wand'], [433, 'Crescent wand'], [184, 'Star wand']]) {
+      await page.mouse.click(step.x + x / 1200 * step.width, step.y + 250 / 675 * step.height);
+      assert.equal(await button(choice).getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('#scrub').inputValue(), frozenFrame);
+    }
     const star = await save();
     assert.deepEqual(star.items.at(-1), scene.weapons.star.item);
+    assert.equal(star.items.at(-1).bone, 'near-hand');
     assert.deepEqual(star.review.pins, [scene.weapons.star.pin]);
+    assert.deepEqual(star.review.separate, scene.weapons.star.separate);
     assert.ok(!star.items.some(i => i.name === 'head'));
     await check('star');
     await page.locator('nav').getByText('Armor', { exact: true }).click();
@@ -89,9 +98,13 @@ try {
     await button('Run').click();
     const moon = await save();
     assert.deepEqual(moon.items, [...scene.loadout.items, scene.weapons.moon.item]);
+    assert.deepEqual(moon.review.pins, star.review.pins);
     assert.equal(moon.review.seams.length, 2);
     if (process.env.SHOTS) writeFileSync(join(process.env.SHOTS, 'moon.json'), JSON.stringify(moon));
     await check('moon');
+    await button('Bones').click();
+    await check('moon-bones');
+    await button('Bones').click();
     await button('Empty').click();
     assert.deepEqual(await save(), scene.loadout);
     await button('Magic').click();

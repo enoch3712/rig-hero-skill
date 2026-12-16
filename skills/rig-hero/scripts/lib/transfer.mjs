@@ -153,9 +153,11 @@ export function applyTransfer({ rig, clips, guide }, spec, ref, sprite) {
   for (const [id, rows] of Object.entries(alpha)) {
     (animation.slots ??= {})[id] = { alpha: timeline(rows, true) };
   }
-  check(fields(review, ['seams', 'contacts', 'pins', 'swaps', 'separate']), 'Transfer review accepts seams, contacts, pins, swaps and separate.');
+  check(fields(review, ['seams', 'contacts', 'pins', 'swaps', 'separate', 'spacing']),
+    'Transfer review accepts seams, contacts, pins, swaps, separate and spacing.');
   for (const [key, rules] of Object.entries(review)) {
-    check(Array.isArray(rules) && (key !== 'contacts' || rules.every(c => c?.clip === clip)), 'Only add review rules for the new clip.');
+    check(Array.isArray(rules) && (!['contacts', 'spacing'].includes(key) || rules.every(c => c?.clip === clip)),
+      'Only add review rules for the new clip.');
     const base = guide.review ??= {};
     base[key] = [...(base[key] ?? []), ...rules];
   }

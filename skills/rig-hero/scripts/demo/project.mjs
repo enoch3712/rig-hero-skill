@@ -54,7 +54,7 @@ export function demo(ws, options) {
     write(join(stage, 'loadout.json'), scene.loadout);
     for (const [id, { item, pin, seam, separate }] of Object.entries(scene.weapons)) {
       write(join(stage, id + '-loadout.json'), { items: [...scene.loadout.items, item],
-        review: { seams: [...scene.loadout.review.seams, seam], pins: [pin], separate: [separate] } });
+        review: { seams: [...scene.loadout.review.seams, seam], pins: [pin], separate } });
     }
     const footage = readFileSync(join(assets, 'gesture.mp4'));
     check(sha256(footage) === scene.motion.media.sha256, 'The original motion study changed.');

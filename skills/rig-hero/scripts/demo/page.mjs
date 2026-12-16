@@ -27,7 +27,8 @@ export function demoPage(scene) {
   const look = ({ animations, ...parts }) => parts;
   const gear = Object.fromEntries(Object.entries(weapons).map(([id, entry]) => [id, { ...entry, rig: look(entry.rig) }]));
   const input = JSON.stringify({ dummy, relay, clips, scale, capture, images, faults, comparison, loadout,
-    gear, gesture, magic: { ...look(magic.rig), animations: { magic: magic.rig.animations.magic } } }).replaceAll('<', '\\u003c');
+    gear, gesture, floor: scene.review.floor,
+    magic: { ...look(magic.rig), animations: { magic: magic.rig.animations.magic } } }).replaceAll('<', '\\u003c');
   return ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="md-twin" content="index.md">',

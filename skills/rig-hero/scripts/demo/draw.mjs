@@ -133,6 +133,14 @@ export async function makeStage(canvas, data) {
     const assembly = options.assembly ?? 1;
     const overlay = options.overlay ?? (options.bones ? 1 : 0);
     oval(x + 5, origin, 102 * (1 - .3 * jump) * zoom, 7 * zoom, 'rgba(24,38,47,' + .14 * assembly + ')');
+    // Both feet have their own projected ground line. A contact shadow stays
+    // under each planted sole and fades when the foot rises.
+    for (const id of ['far-foot', 'near-foot']) {
+      const ankle = world.get(id), ground = data.floor.levels[id] ?? data.floor.y;
+      const lift = (ankle.y - ground) / scale - 23.5;
+      const opacity = .23 * (1 - ease(lift, 0, 40)) * assembly;
+      oval(x + ankle.x * mul + 14 * zoom, origin - ground * mul, 36 * zoom, 3 * zoom, 'rgba(24,38,47,' + opacity + ')');
+    }
     ctx.save();
     ctx.translate(x, origin); ctx.scale(mul, mul);
     ctx.imageSmoothingQuality = 'high';
@@ -194,7 +202,8 @@ export async function makeStage(canvas, data) {
     field(y, travel, false);
     arrow();
     puppet(dummy, clip, phase, x, zoom, options);
-    puppet(options.armor === false || options.rig ? dummy : relay, clip, phase, y, zoom, options.rig ? { bones: true } : options);
+    const dressed = data.gear[options.weapon]?.rig ?? relay;
+    puppet(options.armor === false || options.rig ? dummy : dressed, clip, phase, y, zoom, options.rig ? { bones: true } : options);
     label(x, 'Mannequin', options.rig ? 'RIGID PARTS' : '17 BONES');
     label(y, options.rig ? 'Joint overlay' : options.armor === false ? 'Mannequin' : 'Relay',
       options.rig ? '17 BONES' : options.armor === false ? 'ARMOR OFF' : 'ARMOR ON');
@@ -388,14 +397,14 @@ export async function makeStage(canvas, data) {
     const distance = (clips[clip].groundSpeed ?? 0) * clips[clip].duration * zoom / scale;
     backdrop(891, '#ffd4b6', phase * Math.PI * 2);
     field(891, distance ? { distance, offset: distance * phase } : null, false);
-    const state = puppet(load?.rig ?? relay, clip, phase, 914, zoom, { ...options, equipped: options.selection });
+    const state = puppet(load?.rig ?? relay, clip, phase, 868, zoom, { ...options, equipped: options.selection });
     if (load && options.bones) {
       const bone = state.world.get(load.pin.target), [dx,dy] = load.pin.to;
       const x = state.x + (bone.x + dx * bone.cos - dy * bone.sin) * state.mul;
       const y = floor - (bone.y + dy * bone.cos + dx * bone.sin) * state.mul;
       oval(x, y, 10, 10, ink); oval(x, y, 6, 6, '#ffd073');
     }
-    label(309, 'Wand designs', 'ONE COSMETIC SLOT');
+    label(309, 'Wand designs', 'ONE FRONT HAND SLOT');
     label(891, id === 'star' ? 'Star wand' : id === 'moon' ? 'Crescent wand' : 'Empty slot', 'SAME ANIMATION KEYS');
   }
 

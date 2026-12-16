@@ -19,7 +19,9 @@ hero preview star --clip jump --mp4
 hero preview moon --clip bow --mp4
 ```
 
-Both designs occupy the same named slot on the hip. The loadout checks a belt pin, an overlap with the torso and a `separate` rule for the scarf when present. An earlier placement stayed attached but overlapped the cloth on a bow. Only the separation test caught that defect. These items are decorative sprites. The loadout changes appearance only.
+Both decorative drawings occupy one slot on `near-hand`. The slot is drawn above `near-forearm` and below the glove. Select a different card to replace the drawing at the current frame. The animation clock and the keys stay unchanged.
+
+The loadout checks the wrist anchor and the overlap with the foreground hand. It also checks clearance from the head, both boots and the scarf when present. Test the upswing of the run and the highest point of the cheer. A prop can follow the correct joint and still cover the face.
 
 ## Make your own loadout
 

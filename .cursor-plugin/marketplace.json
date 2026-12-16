@@ -11,7 +11,7 @@
       "name": "rig-hero",
       "source": "./",
       "description": "Build 2D skeletal animation from art and video. Compare references, rig 2K or 4K characters, swap equipment, transfer gestures and review Spine 4.2 exports.",
-      "version": "2.0.0"
+      "version": "2.0.1"
     }
   ]
 }

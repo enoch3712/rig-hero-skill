@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 export const SKILLS = ['rig-hero', 'rig-init', 'rig-reference', 'rig-compare', 'rig-create', 'rig-review'];
 export const SOURCE = fileURLToPath(new URL('../../../', import.meta.url));
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');

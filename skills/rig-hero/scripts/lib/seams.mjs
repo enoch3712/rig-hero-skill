@@ -75,7 +75,8 @@ export function paintSampler(rig, clips, input, file) {
   const exclusions = separate.map(pair => pair.map(region));
   const soles = (floor?.slots ?? []).map(name => {
     const { index, bytes } = region(name);
-    return { index, points: outline(rig.skins[0].attachments[name][rig.slots[index].attachment], bytes) };
+    const level = floor.levels && Object.hasOwn(floor.levels, name) ? floor.levels[name] : floor.y;
+    return { index, level, points: outline(rig.skins[0].attachments[name][rig.slots[index].attachment], bytes) };
   });
   return (layers, world) => {
     const failures = [];
@@ -91,7 +92,7 @@ export function paintSampler(rig, clips, input, file) {
           value: 1, limit: 0, unit: 'missing overlap' });
       }
     }
-    for (const { index, points } of soles) {
+    for (const { index, points, level } of soles) {
       if (layers[index].alpha === 0) continue;
       const { id, cy, cos, sin } = layers[index];
       let minimum = Infinity;
@@ -99,8 +100,8 @@ export function paintSampler(rig, clips, input, file) {
         const y = cy + points[k] * sin + points[k + (cos >= 0 ? 2 : 1)] * cos;
         minimum = Math.min(minimum, y);
       }
-      if (floor.y - minimum > floor.tolerance) failures.push({ round: 3, code: 'below-floor', part: id,
-        value: floor.y - minimum, limit: floor.tolerance, unit: 'px' });
+      if (level - minimum > floor.tolerance) failures.push({ round: 3, code: 'below-floor', part: id,
+        value: level - minimum, limit: floor.tolerance, unit: 'px' });
     }
     return failures;
   };

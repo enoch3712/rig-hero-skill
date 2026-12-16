@@ -18,7 +18,7 @@ const order = [...limb('far', arms), ...limb('far', legs), ...limb('near', legs)
 function mounted(skin, bone, scale) {
   const part = drawing(bone), region = skin[part];
   const { x, rotation } = region;
-  // Register both soles to the same contact plane, allowing for one sampling pixel.
+  // Align each drawing to its ankle. The far leg carries the depth offset.
   const y = part === 'foot' ? region.height / 2 - 23.5 * scale - 1 : region.y;
   return { name: bone, bone, x, y, rotation };
 }
@@ -55,21 +55,22 @@ export function demoScene() {
     attach(relay, item, width, height);
   }
   const scans = { dummy: inspectMotion(dummy, clips, review), relay: inspectMotion(relay, clips, armoredReview) };
-  // Two interchangeable ornaments on one visible belt socket. Measure the
-  // pin independently of the center so a displaced drawing fails review.
+  // The foreground glove covers the middle of the wand. Both variants have
+  // the same painted centerline and the same offset from the wrist.
   const weapons = {};
   for (const id of ['star', 'moon']) {
-    const rotation = 72, a = rotation * Math.PI / 180;
-    const item = { name: 'weapon', bone: 'hip', ref: 'prop-' + id, above: 'far-foot',
-      x: -60 - 145 * Math.sin(a), y: 22 + 145 * Math.cos(a), rotation };
-    const pin = { slot: 'weapon', point: [0, -145], target: 'hip', to: [-60, 22], tolerance: .01 };
-    const seam = { a: 'torso', b: 'weapon', bone: 'torso', radius: 102 };
+    const rotation = -99, a = rotation * Math.PI / 180;
+    const item = { name: 'weapon', bone: 'near-hand', ref: 'prop-' + id, above: 'near-forearm',
+      x: 3 - 145 * Math.sin(a), y: -64 + 145 * Math.cos(a), rotation };
+    const pin = { slot: 'weapon', point: [0, -145], target: 'near-hand', to: [3, -64], tolerance: .01 };
+    const seam = { a: 'near-hand', b: 'weapon', bone: 'near-hand', radius: 78 };
     const rig = structuredClone(relay);
     const { width, height } = sheet.prop[id];
     attach(rig, item, width, height);
-    weapons[id] = { rig, item, pin, seam, separate: ['scarf', 'weapon'] };
+    const separate = ['scarf', 'head', 'near-foot', 'far-foot'].map(part => [part, 'weapon']);
+    weapons[id] = { rig, item, pin, seam, separate };
     scans[id] = inspectMotion(rig, clips, { ...armoredReview, seams: [...armoredReview.seams, seam],
-      pins: [...armoredReview.pins, pin] });
+      pins: [...armoredReview.pins, pin], separate });
   }
   const movie = read(join(assets, 'gesture-media.json')), gesture = read(join(assets, 'gesture.json'));
   const motion = { schema: 1, id: 'casting', role: 'motion', tags: ['demo', 'relay'], rights: 'licensed',

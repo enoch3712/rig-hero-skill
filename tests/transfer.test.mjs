@@ -140,6 +140,7 @@ test('rejects stale footage, out-of-frame marks, coincident joints, key collisio
     [s => s.alpha.spark[2][1] = -1, /opacity/],
     [s => s.items[0].replace = true, /opacity track/],
     [s => s.review.contacts[0].clip = 'walk', /new clip/],
+    [s => s.review.spacing[0].clip = 'idle', /new clip/],
   ]) assert.throws(() => attempt(edit), match);
 });
 
@@ -158,12 +159,14 @@ test('review detects double hands, an absent glove, unclosed opacity and misplac
   assert.ok(inspectMotion(variant, clips, { pins: [pin] }).issues.some(i => i.code === 'pin-miss' && i.bone === 'weapon'));
 });
 
-test('the first placement passes its anchor check but fails on scarf paint in all six moves', t => {
+test('a misplaced ornament can pass its pin and still fail the scarf overlap check', t => {
   const ws = example(t);
   const original = read(join(ws.root, 'star-loadout.json'));
   const item = original.items.at(-1), angle = 63 * Math.PI / 180;
-  Object.assign(item, { bone: 'torso', rotation: 63, x: -60 - 145 * Math.sin(angle), y: 45 + 145 * Math.cos(angle) });
+  Object.assign(item, { bone: 'torso', above: 'far-foot', rotation: 63, x: -60 - 145 * Math.sin(angle), y: 45 + 145 * Math.cos(angle) });
   Object.assign(original.review.pins[0], { target: 'torso', to: [-60, 45] });
+  original.review.seams[1] = { a: 'torso', b: 'weapon', bone: 'torso', radius: 102 };
+  original.review.separate = [['scarf', 'weapon']];
   write(join(ws.root, 'old-placement.json'), original);
   const bad = invoke(ws, ['equip', 'dummy', '--loadout', 'old-placement.json', '--name', 'crowded'], 1);
   assert.equal(bad.review.issues.length, 7);
@@ -171,9 +174,30 @@ test('the first placement passes its anchor check but fails on scarf paint in al
   for (const id of ['star', 'moon']) {
     const result = invoke(ws, ['equip', 'dummy', '--loadout', id + '-loadout.json', '--name', id]);
     assert.deepEqual(result.review.issues, []);
-    assert.equal(read(result.review.record).separate, 1);
+    assert.equal(read(result.review.record).separate, 4);
     assert.equal(read(join(result.directory, 'audit.json')).id, id);
   }
+});
+
+test('both wands switch in the same foreground hand between the bracer and glove on every clip', () => {
+  const { relay, clips, weapons } = demoScene();
+  for (const { rig, item, pin, seam } of Object.values(weapons)) {
+    assert.equal(item.bone, 'near-hand');
+    assert.deepEqual(rig.slots.slice(-3).map(s => s.name), ['near-forearm', 'weapon', 'near-hand']);
+    assert.equal(pin.target, 'near-hand');
+    assert.equal(seam.a, 'near-hand');
+    assert.deepEqual(rig.animations, relay.animations);
+    assert.deepEqual(rig.bones, relay.bones);
+    assert.deepEqual(inspectMotion(rig, clips, { pins: [pin] }).issues, []);
+    const wrong = structuredClone(rig);
+    wrong.slots.find(s => s.name === 'weapon').bone = 'hip';
+    const failures = inspectMotion(wrong, clips, { pins: [pin] }).issues.filter(i => i.code === 'pin-miss');
+    assert.deepEqual(new Set(failures.map(f => f.clip)), new Set([null, ...Object.keys(clips)]));
+  }
+  assert.deepEqual(weapons.star.pin, weapons.moon.pin);
+  const { ref, ...mount } = weapons.star.item;
+  assert.equal(ref, 'prop-star');
+  assert.deepEqual({ ...mount, ref: 'prop-moon' }, weapons.moon.item);
 });
 
 test('a decorative weapon is optional, banked, swappable and compatible with partial armor', t => {

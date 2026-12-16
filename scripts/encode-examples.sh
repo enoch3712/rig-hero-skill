@@ -12,7 +12,7 @@ clip_gif() {
   fps=$2
   width=$3
   filter=$4
-  ffmpeg -v error -threads 2 -filter_complex_threads 2 -i "$src/$file.mp4" \
+  ffmpeg -nostdin -v error -threads 2 -filter_complex_threads 2 -i "$src/$file.mp4" \
     -filter_complex "[0:v]$filter fps=$fps,scale=$width:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=176[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
     -threads 1 -loop 0 -y "$temp/$file.gif"
   gifsicle -O3 --lossy=32 "$temp/$file.gif" -o "$dest/steps/$file.gif"
@@ -30,6 +30,6 @@ clip_gif 09-magic 15 800 ''
 clip_gif 10-weapons 15 800 ''
 # Optional separate guest capture. The private game source is not required.
 if [ -f "$src/11-spider.mp4" ]; then clip_gif 11-spider 15 820 ''; fi
-ffmpeg -v error -threads 2 -filter_threads 1 -i "$src/relay.mp4" -vf 'scale=1280:720:flags=lanczos' \
+ffmpeg -nostdin -v error -threads 2 -filter_threads 1 -i "$src/relay.mp4" -vf 'scale=1280:720:flags=lanczos' \
   -c:v libx264 -preset medium -threads 2 -an -crf 19 -movflags +faststart -y "$dest/relay.mp4"
 cp "$src/reference-run.mp4" skills/rig-hero/assets/demo/reference-run.mp4

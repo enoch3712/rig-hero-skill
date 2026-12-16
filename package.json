@@ -1,6 +1,6 @@
 {
   "name": "rig-hero-skill",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Agentic 2D skeletal animation for Codex and Claude Code. Create characters, transfer gestures, swap gear and verify Spine 4.2 exports.",
   "type": "module",
   "license": "MIT",

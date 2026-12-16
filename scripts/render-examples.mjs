@@ -43,12 +43,9 @@ const movies = {
   '07-moves': [shot('collection', 'idle', 1, 'One character, six reusable clips.', {}, 6.6)],
   '08-build': [shot('build', 'idle', 1, 'Mark joints and bind the drawings.', {}, 6)],
   '09-magic': [shot('magic', 'idle', 1, 'Follow the glove from frame to frame.', {}, 8)],
-  '10-weapons': [
-    shot('weapons', 'walk', 1, 'Start with an empty slot.', { weapon: 'none' }),
-    shot('weapons', 'walk', 2, 'Choose the star wand.', { weapon: 'star' }),
-    shot('weapons', 'walk', 2, 'Switch to the crescent.', { weapon: 'moon' }),
-    shot('weapons', 'run', 3, 'Check the fit through a full stride.', { weapon: 'moon' }),
-  ],
+  // Switch at the same forward reach during one continuous, uncut walk.
+  '10-weapons': ['star', 'moon', 'star', 'moon'].map(weapon =>
+    shot('weapons', 'walk', 2, 'Switch wands in the front hand.', { weapon, offset: .5 })),
 };
 
 async function render(page, name, segments, source = false) {
@@ -67,7 +64,7 @@ async function render(page, name, segments, source = false) {
         const image = await page.evaluate(({ segment, i, n, rate, source }) => {
           const { mode, clip, caption, cycles, opts } = segment, progress = i / n;
           const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
-          const phase = progress * cycles % 1;
+          const phase = (progress * cycles + (opts.offset ?? 0)) % 1;
           window.motionLab.render(mode, clip, phase, { ...opts, progress, seconds: i / rate, sourceOnly: source });
           if (source) {
             const out = document.createElement('canvas');

@@ -12,18 +12,27 @@ export function reviewRules(rig, clips, input = {}) {
   const finite = value => Number.isFinite(value) && value >= 0;
   const object = (o, fields) => o && typeof o === 'object' && !Array.isArray(o) &&
     Object.keys(o).every(k => fields.includes(k));
-  requireRule(object(input, ['bounds', 'free', 'pins', 'contacts', 'seams', 'floor', 'swaps', 'separate']),
-    'expected bounds, free, pins, seams, swaps, separate, floor or contacts.');
-  const { bounds, free = [], pins = [], contacts = [], seams = [], swaps = [], separate = [], floor } = input;
+  requireRule(object(input, ['bounds', 'free', 'pins', 'contacts', 'seams', 'floor', 'swaps', 'separate', 'spacing']),
+    'expected bounds, free, pins, seams, swaps, separate, spacing, floor or contacts.');
+  const { bounds, free = [], pins = [], contacts = [], seams = [], swaps = [], separate = [], spacing = [], floor } = input;
+  const range = p => point(p) && p[0] <= p[1];
+  requireRule(Array.isArray(spacing) && spacing.length <= 256 && spacing.every(rule =>
+    object(rule, ['clip', 'a', 'b', 'x', 'y']) && hasBone(rule.a) && hasBone(rule.b) && rule.a !== rule.b &&
+    (rule.clip === null || (typeof rule.clip === 'string' && Object.hasOwn(clips, rule.clip))) &&
+    (rule.x !== undefined || rule.y !== undefined) && (rule.x === undefined || range(rule.x)) &&
+    (rule.y === undefined || range(rule.y))),
+  'spacing requires a clip (null for setup), two different bones and ordered x or y ranges.');
   requireRule(Array.isArray(separate) && separate.length <= 64 && separate.every(pair => Array.isArray(pair) &&
     pair.length === 2 && pair[0] !== pair[1] && pair.every(s => rig.slots.some(r => r.name === s))),
   'separate requires pairs of distinct slots whose paint must never overlap.');
   requireRule(Array.isArray(swaps) && swaps.length <= 64 && swaps.every(pair => Array.isArray(pair) &&
     pair.length === 2 && pair[0] !== pair[1] && pair.every(s => rig.slots.some(r => r.name === s))),
   'swaps require pairs of distinct slots with complementary opacity.');
-  if (floor !== undefined) requireRule(object(floor, ['slots', 'y', 'tolerance']) && Number.isFinite(floor.y) &&
+  if (floor !== undefined) requireRule(object(floor, ['slots', 'y', 'tolerance', 'levels']) && Number.isFinite(floor.y) &&
     finite(floor.tolerance) && Array.isArray(floor.slots) && floor.slots.length && floor.slots.length <= 128 &&
-    floor.slots.every(s => rig.slots.some(r => r.name === s)), 'floor requires slots, y and a nonnegative tolerance.');
+    floor.slots.every(s => rig.slots.some(r => r.name === s)) && (floor.levels === undefined ||
+      (object(floor.levels, floor.slots) && Object.values(floor.levels).every(Number.isFinite))),
+  'floor requires slots, y, a nonnegative tolerance and optional per-slot levels.');
   requireRule(bounds === undefined || (Array.isArray(bounds) && bounds.length === 4 &&
     bounds.every(Number.isFinite) && bounds[0] < bounds[2] && bounds[1] < bounds[3]),
   'bounds must be [left, bottom, right, top] in world coordinates.');
@@ -50,7 +59,7 @@ export function reviewRules(rig, clips, input = {}) {
       seam.a !== seam.b && hasBone(seam.bone) && finite(seam.radius) && seam.radius >= 1 && seam.radius <= 1024,
     'seams require slots a and b, a joint bone and a radius from 1 to 1024 px.');
   }
-  return { bounds, free, pins, contacts, seams, swaps, separate, floor };
+  return { bounds, free, pins, contacts, seams, swaps, separate, spacing, floor };
 }
 
 function anchor(bone, [x, y]) {
@@ -148,9 +157,10 @@ export function inspectMotion(rig, clips, input, samplePaint) {
     const clip = id && clips[id], anim = id && rig.animations[id];
     const tracks = id ? [...Object.values(anim.bones), ...Object.values(anim.slots ?? {})] : [];
     const contacts = rules.contacts.filter(c => c.clip === id);
+    const spacing = rules.spacing.filter(rule => rule.clip === id);
     const starts = new Map();
     const times = sampleTimes(clip, tracks, rig.skeleton.fps, contacts);
-    work += times.length * (rig.bones.length + rig.slots.length + rules.pins.length + swaps.length + contacts.length +
+    work += times.length * (rig.bones.length + rig.slots.length + rules.pins.length + swaps.length + contacts.length + spacing.length +
       20 * (rules.seams.length + rules.separate.length) +
       links.reduce((n, link) => n + link.adjacent.length, 0));
     requireRule(work <= 12_000_000, 'split this project into smaller review bundles.');
@@ -160,6 +170,17 @@ export function inspectMotion(rig, clips, input, samplePaint) {
       const world = worldTransforms(rig, id, time), layers = regions(rig, world, id, time);
       first ??= world;
       firstLayers ??= layers;
+      // Signed distances distinguish a staggered stance from swapped legs
+      // even when both feet are perfectly stationary on their own tracks.
+      for (const rule of spacing) {
+        const a = world.get(rule.a), b = world.get(rule.b);
+        for (const axis of ['x', 'y']) {
+          if (!rule[axis]) continue;
+          const [min, max] = rule[axis], delta = b[axis] - a[axis];
+          flag(1, 'pose-spacing-' + axis, id, rule.a + '/' + rule.b, time,
+            Math.max(min - delta, delta - max), 0);
+        }
+      }
       for (const [a, b] of swaps) {
         flag(1, 'slot-visibility', id, layers[a].id + '/' + layers[b].id, time,
           Math.abs(1 - layers[a].alpha - layers[b].alpha), .01, 'alpha');
@@ -237,7 +258,7 @@ export function inspectMotion(rig, clips, input, samplePaint) {
     scans.push(scan);
   }
   const issues = [...worst.values()].sort((a, b) => a.round - b.round || a.time - b.time);
-  return { scans, issues, pins: rules.pins.length, contacts: rules.contacts.length,
+  return { scans, issues, pins: rules.pins.length, contacts: rules.contacts.length, spacing: rules.spacing.length,
     seams: samplePaint ? rules.seams.length : 0, separate: samplePaint ? rules.separate.length : 0,
     paintedFloor: samplePaint ? rules.floor?.slots ?? [] : [],
     explicitBounds: !!rules.bounds,

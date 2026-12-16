@@ -21,7 +21,7 @@ Run `node "<absolute path to ../rig-hero/scripts/hero.mjs>"` from the project. R
 |---|---|---|
 | 1 · Placement | An extra limb, missing finger, swapped side, wrong pivot, broken joint, plate on the wrong bone or a detached prop. Trace head to toe and back. | Compare the approved source, setup and worst reach. Identify the exact slot and edge. |
 | 2 · Continuity | A one-frame pop, torn seam, inverted bend, painted hole, depth-order error or loop snap. | Step forward and backward across the fastest change and first/last three frames. For stills, inspect overlaps, edges and hidden material at 2×. |
-| 3 · Context | Floating feet, sliding contact, bad weight, cropped silhouette, incorrect scale or a mismatch with the brief. | Play at full and half speed, then inspect at delivery size against the reference. For stills, compare proportions and framing at full and thumbnail size. |
+| 3 · Context | Floating feet, sliding contact, bad weight, cropped silhouette, incorrect scale or a mismatch with the brief. | Play at full and half speed. Compare the order and spacing of both knees and boots to the source stance. Step across each switch and check that the hand and pose stay in place. For stills, compare proportions and framing at full and thumbnail size. |
 
 If fewer rounds are explicitly requested, combine the challenges. Additional rounds use the worksheet's new angles. Inspect [common defects](../rig-hero/references/defects.md). Never report a review from a script alone.
 
