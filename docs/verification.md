@@ -38,4 +38,6 @@ claude plugin list --json
 
 Verify that the plugin cache for each agent contains every skill and the shared CLI. Run the cached CLI with `init --yes --scope plugin --project DIR` and `doctor --project DIR` against an empty, temporary project. Use a disposable shell for these variables so the normal agent profile remains intact.
 
+Check discovery separately from installation. In a plugin-only project, Codex should list all five enabled skills with a `spine-hero:` prefix. Claude Code should show all five commands from the Spine Hero plugin. Repeat in an isolated profile with only a folder install. Verify the short names from the [README](../README.md) appear without a plugin dependency.
+
 For the folder installer, test the actual tarball in a fresh directory, rerun setup and verify that unchanged files remain untouched. Confirm the public release tag resolves before recommending a pinned installation command.

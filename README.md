@@ -34,7 +34,7 @@ Prefer the built-in plugin manager? See [native installs, updates and troublesho
 | Create a character | `$spine-create` | `/spine-create` | A text or reference-guided request, a quality-checked master and optional motion beats |
 | Build and review the rig | `$spine-hero` | `/spine-hero` | Spine JSON, atlas, parts, keyed clips, registration audit and local preview |
 
-The table shows direct skill installs. Claude Code plugins prefix commands with `/spine-hero:`. In either harness, plain language works too.
+The table shows folder installs. Native plugins add a namespace. Start with `$spine-hero:spine-init` in Codex or `/spine-hero:spine-init` in Claude Code. In either harness, plain language works too.
 
 ## A first project
 

@@ -43,7 +43,7 @@ codex plugin marketplace add enoch3712/spine-hero-skill
 codex plugin add spine-hero@spine-hero-skill
 ```
 
-Start a new session. Ask Codex to use `$spine-init` in plugin scope. If your CLI predates `plugin add`, use the folder installer. See [Codex skills](https://developers.openai.com/codex/skills/).
+Start a new session. Ask Codex to use `$spine-hero:spine-init` in plugin scope. The native plugin registers each skill as `spine-hero:SKILL`. For example, use `$spine-hero:spine-compare` for comparison. The folder installer uses the shorter `$spine-init` and `$spine-compare`. If your CLI predates `plugin add`, use the folder installer. See [Codex skills](https://developers.openai.com/codex/skills/).
 
 ### Claude Code
 
