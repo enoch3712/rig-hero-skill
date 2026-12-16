@@ -7,15 +7,20 @@ import { compare } from './lib/compare.mjs';
 import { approve, create, generate, importMedia, measure, motion, status, targetFor } from './lib/jobs.mjs';
 import { buildRig } from './lib/rig.mjs';
 import { preview } from './lib/preview.mjs';
+import { review } from './lib/review.mjs';
+import { equip } from './lib/equip.mjs';
+import { retime } from './lib/retime.mjs';
+import { demo } from './demo/project.mjs';
 
 const help = [
   'Spine Hero ' + VERSION + ' · character art and skeletal animation for coding agents',
   '',
   'spine-hero COMMAND [--project DIR]    Media paths resolve from your current directory.',
   '',
+  'demo [--out DIR]                        Create an offline player and two example rigs. No init required.',
   'init [--harness auto|codex|claude|both] [--scope project|user|plugin] [--agent-model inherit|ID]',
   '     [--image manual|flow|gemini|skill:NAME] [--image-model 2.1|3] [--quality 2K|4K] [--aspect W:H]',
-  '     [--video off|file|flow|gemini|skill:NAME] [--scaffold] [--yes] [--dry-run]',
+  '     [--video off|file|flow|gemini|skill:NAME] [--review-rounds N] [--scaffold] [--yes] [--dry-run]',
   'doctor                                  Check tools and providers offline',
   'provider build image|video NAME [--dry-run]',
   '',
@@ -33,24 +38,29 @@ const help = [
   'status [ID]                              Show a job or the whole project',
   'approve ID --sha256 HASH [--note TEXT]    Record human approval of a specific result',
   'rig APPROVED_ID --guide FILE [--mask FILE] [--name REVISION]',
+  'equip RIG --loadout FILE --name REVISION   Add registered equipment without changing the keys',
+  'retime RIG --clip CLIP --ref VIDEO --name REVISION [--from SEC] [--to SEC]',
   'preview RIG [--clip ID] [--height PX] [--fps N] [--mp4] [--name REVISION]',
+  'review ID [--job] [--rounds N] [--evidence FILE] [--require-clear]',
   '',
   'Roles: style, identity, pose, palette, part, outfit, expression, prop, composition, motion.',
   'JSON output by default. Exit 0 for success, 1 for a failed check, 2 for invalid input or an error.',
   'Animation gate: node <spine-hero>/scripts/gate.mjs metrics.json [--kind idle|walk|run|move]',
 ].join('\n');
 
-const booleans = ['yes', 'dry-run', 'scaffold', 'transparent', 'registered', 'allow-paid', 'json', 'mp4'];
+const booleans = ['yes', 'dry-run', 'scaffold', 'transparent', 'registered', 'allow-paid', 'json', 'mp4', 'job', 'require-clear'];
 const imageFlags = 'image-model quality aspect transparent';
 const commands = {
-  init: [0, 'harness scope agent-model image image-model quality aspect video scaffold yes dry-run'],
-  doctor: [0], 'provider build': [2, 'dry-run'],
+  init: [0, 'harness scope agent-model image image-model quality aspect video review-rounds scaffold yes dry-run'],
+  demo: [0, 'out'], doctor: [0], 'provider build': [2, 'dry-run'],
   'ref add': [2, 'role tags crop source note rights'], 'ref list': [0, 'role tag'],
   'ref show': [1], 'ref verify': [0], 'ref archive': [1], 'ref restore': [1],
   compare: [1, 'refs crop registered min-score min-confidence'],
   create: [1, 'brief refs ' + imageFlags], quality: [1, imageFlags], motion: [1, 'from brief seconds'],
   import: [2], generate: [1, 'allow-paid'], status: [0], approve: [1, 'sha256 note'], rig: [1, 'guide mask name'],
   preview: [1, 'clip height fps mp4 name'],
+  equip: [1, 'loadout name'], review: [1, 'job rounds evidence require-clear'],
+  retime: [1, 'clip ref name from to'],
 };
 
 async function run(args) {
@@ -70,8 +80,13 @@ async function run(args) {
     'Unexpected arguments for ' + command + '. Run spine-hero --help.');
   const [id, file] = positionals;
   const ws = workspace(opt.project);
+  if (command === 'demo') return demo(ws, opt);
   if (command === 'init') return initialize(ws, opt);
   const config = settings(ws.config());
+  function withReview(result, subject, job = false) {
+    const report = review(ws, subject, { job });
+    return { ...result, review: report, ...(report.pass === false ? { pass: false } : {}) };
+  }
   switch (command) {
     case 'doctor': return doctor(ws);
     case 'provider build': return buildSupplier(ws, id, file, opt);
@@ -84,14 +99,17 @@ async function run(args) {
     case 'create': return create(ws, id, opt);
     case 'quality': return measure(id, targetFor(config, opt));
     case 'motion': return motion(ws, id, opt);
-    case 'import': return importMedia(ws, id, file);
-    case 'generate': return generate(ws, id, opt);
+    case 'import': return withReview(importMedia(ws, id, file), id, true);
+    case 'generate': return withReview(await generate(ws, id, opt), id, true);
     case 'status': return status(ws, id);
     case 'approve': return approve(ws, id, opt);
     case 'preview': return preview(ws, id, opt);
+    case 'review': return review(ws, id, opt);
+    case 'equip': return withReview(equip(ws, id, opt), opt.name);
+    case 'retime': return withReview(retime(ws, id, opt), opt.name);
     case 'rig':
       check(opt.guide, 'Supply a measured part guide with --guide FILE.');
-      return buildRig(ws, id, opt);
+      return withReview(buildRig(ws, id, opt), opt.name ?? id);
   }
 }
 

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { project, invoke, cli } from './helpers.mjs';
 import { read, SKILLS, VERSION } from '../skills/spine-hero/scripts/lib/core.mjs';
 
-test('copies exactly the five skills for both agents, supports spaces and a second run from the copy', t => {
+test('copies all six skills for both agents, supports spaces and a second run from the copy', t => {
   const ws = project(t);
   const args = ['init', '--yes', '--harness', 'both', '--image', 'flow', '--image-model', '2.1', '--video', 'file',
     '--quality', '4k', '--aspect', '2:3', '--agent-model', 'inherit'];
@@ -15,7 +15,7 @@ test('copies exactly the five skills for both agents, supports spaces and a seco
   assert.equal(existsSync(ws.path()), false);
   assert.equal(existsSync(join(ws.root, '.agents')), false);
   const first = invoke(ws, args);
-  assert.equal(first.skills.length, 10);
+  assert.equal(first.skills.length, SKILLS.length * 2);
   assert.ok(first.skills.every(c => c.action === 'install'));
   assert.equal(first.config.quality, '4K');
   for (const dir of ['.agents', '.claude']) {
@@ -62,7 +62,7 @@ test('user scope writes only under the test home, configuration stays in project
   const ws = project(t), home = project(t);
   const result = invoke(ws, ['init', '--yes', '--scope', 'user', '--harness', 'codex'], 0, cli,
     { HOME: home.root, USERPROFILE: home.root });
-  assert.equal(result.skills.length, 5);
+  assert.equal(result.skills.length, SKILLS.length);
   assert.ok(existsSync(join(home.root, '.agents/skills/spine-init/SKILL.md')));
   assert.equal(existsSync(join(ws.root, '.agents')), false);
   assert.ok(existsSync(ws.path('config.json')));

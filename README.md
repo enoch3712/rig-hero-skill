@@ -1,60 +1,93 @@
 # Spine Hero
 
-**Five agent skills for turning an original character brief into a Spine 4.2 rig.** Run them in Codex or Claude Code. Start with a sentence, a folder of references, an approved painting, or an existing rig.
+**Six skills for Codex and Claude Code to turn original character art into a Spine 4.2 rig.** Start with a brief, a reference folder, an approved master or an existing skeleton. Equip a different outfit and keep the motion.
 
-> Use Spine Hero to make a side-view hill courier. Keep the satchel from my outfit study. Compare the result to the study, show me the differences, and wait for approval before rigging. Use 2K and skip video.
+[Watch the 44-second walkthrough](examples/relay.mp4) · [Download the interactive player](https://github.com/enoch3712/spine-hero-skill/releases/download/v1.1.0/Spine-Hero-Relay.html) · [Get both rigs](https://github.com/enoch3712/spine-hero-skill/releases/download/v1.1.0/Spine-Hero-Relay.zip)
 
-Your agent can prepare art requests, save reference elements, compare outputs, cut a reviewed master into parts, key a skeleton and render a local preview. The release includes **no game artwork**. Bring your own sources or choose a supplier. No account or API key is required for the local workflow.
+![A wooden mannequin and Relay, an original armored track courier, run, jump and walk in sync](examples/steps/01-motion.gif)
 
-## Install
+## Try it without an account
 
-In your project directory, with **Node.js 22+**, run the installer. Media operations also need [FFmpeg](https://ffmpeg.org/download.html) and `ffprobe` on your path.
-
-```sh
-npx --yes github:enoch3712/spine-hero-skill#v1.0.0 init
-```
-
-Choose Codex, Claude Code or both. The wizard asks about your agent model, image supplier, 2K or 4K master, aspect ratio and optional video. It defaults to a project install, your current model, a manual image handoff, 2K and video off. Open a new agent session after installing.
-
-For unattended setup, pass the choices explicitly.
+With **Node.js 22+**, run this in an empty working directory.
 
 ```sh
-npx --yes github:enoch3712/spine-hero-skill#v1.0.0 init --yes --harness both --image manual --quality 2K --video off
+npx --yes github:enoch3712/spine-hero-skill#v1.1.0 demo
 ```
 
-Prefer the built-in plugin manager? See [native installs, updates and troubleshooting](docs/install.md). Use one installation method per harness.
+Open `spine-hero-demo/index.html`. Pause, step through a clip, switch on the skeleton, add armor one piece at a time or hunt for three planted mistakes. The player runs offline. The [example project](skills/spine-hero/references/demo.md) includes two editable bundles, a reference film and nine armor drawings.
 
-## Ask your agent
+## Install the skills
 
-| Task | Codex | Claude Code | What you get |
-|---|---|---|---|
-| Set up the project | `$spine-init` | `/spine-init` | A provider plan, tool checks and local configuration |
-| Save reusable elements | `$spine-reference` | `/spine-reference` | A searchable bank of originals, crops and clips with source notes and hashes |
-| Compare a candidate | `$spine-compare` | `/spine-compare` | Per-reference similarity, evidence confidence and optional pixel-exact checks |
-| Create a character | `$spine-create` | `/spine-create` | A text or reference-guided request, a quality-checked master and optional motion beats |
-| Build and review the rig | `$spine-hero` | `/spine-hero` | Spine JSON, atlas, parts, keyed clips, registration audit and local preview |
+In your own project directory, run the installer. Media operations also need [FFmpeg and ffprobe](https://ffmpeg.org/download.html).
 
-The table shows folder installs. Native plugins add a namespace. Start with `$spine-hero:spine-init` in Codex or `/spine-hero:spine-init` in Claude Code. In either harness, plain language works too.
+```sh
+npx --yes github:enoch3712/spine-hero-skill#v1.1.0 init
+```
 
-## A first project
+Choose Codex, Claude Code or both. The installer asks about the agent model, art supplier, resolution, aspect ratio, optional video and review count. Defaults are the current session, manual artwork, 2K, video off and **three adversarial rounds**. A missing supplier can be scaffolded as a project skill. Open a new session after installing.
 
-1. **Collect what matters.** Ask the agent to bank a style study and a satchel crop separately. Each can be reused with another character. Files default to local review only. Mark only material you can reuse as owned or licensed.
-2. **Prepare the master.** Start from text alone, or select reference IDs in order. Choose a manual export, Google Flow handoff, [Gemini API](skills/spine-hero/references/providers.md), or another provider skill. Nano Banana **2.1** and **3** support **2K and 4K**. The API can request native transparent PNGs from Nano Banana 3.
-3. **Check the result.** The CLI verifies actual pixel dimensions and optional transparency. [Similarity and confidence](skills/spine-hero/references/comparison.md) answer different questions. An exact 50 × 50 palette crop can score 100 similarity and only 50 confidence. A person still decides whether the design is right.
-4. **Rig the approved file.** The agent measures joints and outlines in a [guide](skills/spine-hero/references/rig.md). The exporter preserves visible source pixels, including when adding hidden fills. Inspect the setup pose before adding motion.
-5. **Preview and verify.** Review an offline sheet or MP4. Use manual beats by default, an existing clip, or optional generated timing footage. The [animation gate](skills/spine-hero/references/gate.md) checks measurements from the target engine for sliding feet, gaps, loop seams and bounds.
+[Native plugin installs, updates and unattended setup](docs/install.md) · [Full CLI workflow](docs/workflow.md)
 
-[Follow a complete CLI example →](docs/workflow.md)
+> Make a 2D courier in profile. Use my helmet study as the style anchor. Show me the differences before rigging. Keep the armor removable. Match my running clip and show the worst frame from each review round.
 
-## Local by default
+| Task | Codex | Claude Code |
+|---|---|---|
+| Configure models, media and review | `$spine-init` | `/spine-init` |
+| Bank references, crops, parts and video | `$spine-reference` | `/spine-reference` |
+| Compare similarity, confidence or exact pixels | `$spine-compare` | `/spine-compare` |
+| Create or import a 2K or 4K master | `$spine-create` | `/spine-create` |
+| Rig, animate, retime and change equipment | `$spine-hero` | `/spine-hero` |
+| Challenge the result and record defects | `$spine-review` | `/spine-review` |
 
-- References, jobs, reports and bundles live in `.spine-hero/`, ignored by Git. The installer preserves existing skills and refuses to replace locally edited copies.
-- Preparing a request costs no generation credits. The Gemini API needs `GEMINI_API_KEY` and an explicit `generate ID --allow-paid`. Each job permits one submission. No provider fallback or automatic paid retry.
-- Missing a supplier? Setup can create a project skill that manages the handoff and import. A direct integration needs the supplier's documented API or CLI.
-- The exporter supports rigid regions and linear bone keys. Weighted meshes, constraints, advanced skins and final engine captures use your own Spine or engine pipeline. The [review guide](skills/spine-hero/references/defects.md) covers the visual checks numbers miss.
+These are folder installs. Native plugins add a namespace, for example `$spine-hero:spine-review` in Codex or `/spine-hero:spine-review` in Claude Code. Plain language works in both.
 
-## Development and license
+## How Relay was built
 
-No npm runtime dependencies. Run `npm run check` and `npm test` from a checkout. Tests use synthetic data and mocked provider responses. See [release checks](docs/verification.md).
+### 1 · Make the movement readable
 
-[MIT](LICENSE) covers the code and skill text distributed in this release. Earlier demonstration media, user artwork, third-party tools and runtimes retain their own rights. Spine Hero is an independent project. Spine is a product of Esoteric Software. Review the [Spine licensing terms](https://esotericsoftware.com/spine-runtime-license) for your runtime.
+Start with a wooden mannequin. Check the shoulders, hips, knees and ankles before spending time on the costume. Both characters use the same 17 bones. For your own painting, [measure the joints and cut the parts](skills/spine-hero/references/rig.md). The exporter checks that they reconstruct the approved master at rest.
+
+![Mannequin beside its joint overlay during idle, walking and a jump](examples/steps/02-rig.gif)
+
+### 2 · Set timing from a reference
+
+Use manual beats or a video. These side views come from the [CMU Graphics Lab](examples/README.md). One run cycle takes 44 frames at 60 fps. The mannequin uses the observed timing and arm swing, with its own leg lengths and foot contacts. [Retiming](skills/spine-hero/references/reference-video.md) fits an authored clip to two marked beats.
+
+![Motion-capture points play alongside the keyed walk and run](examples/steps/03-timing.gif)
+
+### 3 · Put on the armor
+
+Nine drawings cover both sides of the body. The scarf gets its own bone. In the player’s **Armor** view, choose pieces and select **Save loadout**. Apply that [loadout](skills/spine-hero/references/equipment.md) in the demo project to export a new rig. The command checks that every animation key stayed intact.
+
+![Boots, plates, gloves, scarf and helmet appear while the mannequin keeps running](examples/steps/04-armor.gif)
+
+### 4 · Generate and compare a look
+
+For the artwork, we started with an original helmet in Google Flow. Nano Banana 3 used it as the reference for a 2K courier study. Comparing the helmet crop gave **75.21% similarity** and **75/100 confidence**. The first describes palette and detail. The second grades the available evidence. Inspect the fins, ear disc and visor yourself.
+
+![The source helmet and courier study with the matching crop and two separate scores](examples/steps/05-style.gif)
+
+Keep a [reference bank](skills/spine-reference/SKILL.md) or start from text alone. Choose manual import, Flow, the [Gemini API](skills/spine-hero/references/providers.md) or a supplier skill. Nano Banana 2.1 and 3 support 2K and 4K. [How comparison works](skills/spine-hero/references/comparison.md)
+
+### 5 · Try to break it
+
+[Spine Review](skills/spine-review/SKILL.md) challenges placement, continuity and contact in separate rounds. Below, a test copy has a loose glove, a single bad helmet key and a sliding foot. Each defect triggers a real check. The original courier stays untouched.
+
+![Three planted failures and their corrected frames, with the glove, helmet and planted foot highlighted](examples/steps/06-review.gif)
+
+A clean scan still needs eyes. The agent records specific observations and capture hashes, fixes defects in a new revision and repeats the rounds. [Review evidence](skills/spine-hero/references/review.md), [target-engine checks](skills/spine-hero/references/gate.md) and human approval are separate.
+
+### 6 · Reuse the rig
+
+![Six loops on the same courier rig covering idle, walk, run, jump, cheer and bow](examples/steps/07-moves.gif)
+
+[Full-resolution video](https://github.com/enoch3712/spine-hero-skill/releases/download/v1.1.0/Spine-Hero-Relay.mp4) · [Source studies, prompts and individual videos](examples/README.md)
+
+## Local work and limits
+
+- Private references, requests, reports and bundles live in the Git-ignored `.spine-hero/` folder. No game-specific assets or credentials are required.
+- The demo and local checks make no provider calls. Gemini generation requires `GEMINI_API_KEY` and `generate ID --allow-paid`. One submission per job. No automatic paid retries or provider changes.
+- The exporter supports rigid regions and linear bone keys. Use your own toolchain for weighted meshes, constraints, runtime switching and final engine captures.
+- No npm runtime dependencies. Run `npm run check` and `npm test` from a checkout. See [verification](docs/verification.md).
+
+[MIT](LICENSE) covers the project code, skill text and original Relay examples. [Motion data credits and terms](examples/README.md) apply separately. User artwork and third-party tools retain their own rights. Spine Hero is an independent project. Spine is a product of Esoteric Software. Review the [Spine runtime terms](https://esotericsoftware.com/spine-runtime-license).

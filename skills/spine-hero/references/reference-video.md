@@ -41,3 +41,18 @@ For `file`, import a clip you have permission to use. For `flow` or a custom ski
 5. For comparison, bank the timing clip with `hero ref add stride original.mp4 --role motion`. Match the rig capture to the same cycle and run `hero compare capture.mp4 --refs stride`. Check the weakest phase and neighboring frames at normal speed. Review both feet, height, leading limb, balance and silhouette during each contact.
 
 A reference shows timing. The [capture checks](gate.md) and [visual review](defects.md) establish whether the pose transitions work on your rig.
+
+## Match an existing clip to a video interval
+
+The [motion lab](demo.md) includes `reference-run.mp4`, a side view rendered from motion-capture samples. The film shows three cycles in 2.2 seconds. It gives you a known interval to practice with.
+
+```sh
+hero ref add stride reference-run.mp4 --role motion
+hero retime dummy --clip run --ref stride --from 0 --to 0.733333 --name measured
+hero preview measured --clip run --mp4
+hero review measured
+```
+
+For your own video, mark consecutive contacts of the same foot, or two corresponding beats such as anticipation and recovery. Use the resulting seconds for `--from` and `--to`. They default to the whole video. The command scales the selected clip's key times and contact windows uniformly. It inversely scales ground speed to preserve travel per stride. It leaves every joint pose and the other animations unchanged.
+
+A video alone cannot create a new performance with this command. For a new action the agent must first inspect the reference, author the poses and establish the contacts. If timing differs within a stride, adjust the intermediate key times individually in the guide.

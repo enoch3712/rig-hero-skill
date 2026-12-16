@@ -4,7 +4,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, re
 import { createInterface } from 'node:readline/promises';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { VERSION, SOURCE, SKILLS, check, inside, name, oneOf, read, sha256, write } from './core.mjs';
+import { VERSION, SOURCE, SKILLS, bundleLicense, check, inside, integer, name, oneOf, read, sha256, write } from './core.mjs';
 import { targetCanvas, MODELS, OMNI } from './media.mjs';
 
 const DIR = { codex: '.agents', claude: '.claude' };
@@ -35,7 +35,7 @@ export function supplier(type, value) {
 
 function defaults(ws) {
   return { schema: 1, harness: detected(ws), scope: 'project', agentModel: 'inherit',
-    image: 'manual', imageModel: '3', quality: '2K', aspect: '1:1', video: 'off' };
+    image: 'manual', imageModel: '3', quality: '2K', aspect: '1:1', video: 'off', reviewRounds: 3 };
 }
 
 export function settings(input) {
@@ -46,7 +46,8 @@ export function settings(input) {
   supplier('image', image);
   supplier('video', video);
   targetCanvas(image, imageModel, quality, aspect);
-  return { schema: 1, harness, scope, agentModel, image, imageModel, quality, aspect, video };
+  const reviewRounds = integer(input.reviewRounds ?? 3, 1, 10, 'Review rounds');
+  return { schema: 1, harness, scope, agentModel, image, imageModel, quality, aspect, video, reviewRounds };
 }
 
 const harnesses = config => config.harness === 'both' ? ['codex', 'claude'] : [config.harness];
@@ -57,7 +58,7 @@ async function choices(ws, options) {
     harness: options.harness === 'auto' ? detected(ws) : options.harness,
     scope: options.scope, agentModel: options['agent-model'], image: options.image,
     imageModel: options['image-model'], quality: options.quality?.toUpperCase(), aspect: options.aspect,
-    video: options.video,
+    video: options.video, reviewRounds: options['review-rounds'],
   };
   const prompts = {
     harness: 'Harness (codex, claude, both)', scope: 'Skills location (project, user, plugin if already installed)',
@@ -65,6 +66,7 @@ async function choices(ws, options) {
     image: 'Image supplier (manual, flow, gemini, skill:NAME)',
     imageModel: 'Nano Banana model (2.1, 3)', quality: 'Master resolution (2K, 4K)', aspect: 'Canvas ratio (e.g. 1:1, 2:3)',
     video: 'Motion reference (off, file, flow, gemini, skill:NAME)',
+    reviewRounds: 'Adversarial review rounds (1–10)',
   };
   const interactive = !options.yes && !options.json && !options['dry-run'] && process.stdin.isTTY && process.stderr.isTTY;
   const rl = interactive && createInterface({ input: process.stdin, output: process.stderr });
@@ -141,9 +143,7 @@ function install(copy) {
   try {
     cpSync(src, stage, { recursive: true, filter: file => file !== join(src, STAMP) });
     check(treeHash(stage) === hash, 'Skill changed during installation. Run init again.');
-    const installed = join(src, STAMP);
-    const license = existsSync(installed) ? read(installed).license : readFileSync(join(SOURCE, '..', 'LICENSE'), 'utf8');
-    write(join(stage, STAMP), { version: VERSION, hash, license });
+    write(join(stage, STAMP), { version: VERSION, hash, license: bundleLicense() });
     if (copy.action === 'update') {
       check(treeHash(dest) === read(join(dest, STAMP)).hash, 'Skill changed during installation.');
       renameSync(dest, previous);

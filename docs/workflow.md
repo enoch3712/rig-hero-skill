@@ -54,7 +54,7 @@ node "$HERO" compare artwork/courier.png --refs satchel --crop 820,945,300,256
 node "$HERO" status courier
 ```
 
-Each result has a report path. Inspect the candidate at display size and in detail. [Read the confidence method](../skills/spine-hero/references/comparison.md). Once the user approves the exact master, use its SHA-256 from `status`.
+Each result has a report path. Inspect the candidate at display size and in detail. [Read the confidence method](../skills/spine-hero/references/comparison.md). Run `node "$HERO" review courier --job` and complete the [three visual rounds](../skills/spine-hero/references/review.md). Once the user approves the exact master, use its SHA-256 from `status`.
 
 ```sh
 node "$HERO" approve courier --sha256 REVIEWED_HASH --note "Approved for setup"
@@ -77,9 +77,23 @@ Inspect the setup and verify it in the runtime. After approval, add a keyed idle
 ```sh
 node "$HERO" rig courier --guide guide-idle.json --name courier-idle
 node "$HERO" preview courier-idle --clip idle --mp4
+node "$HERO" review courier-idle
 ```
 
 The local sheet and optional video go in `.spine-hero/previews/`. The engine bundle is in `.spine-hero/rigs/courier-idle/`. Keep `rig.json`, `rig.atlas` and `images/` together. Verify the [engine capture](../skills/spine-hero/references/gate.md) before shipping.
+
+## Revise without changing the source
+
+Try the [offline demo](../skills/spine-hero/references/demo.md) with `node "$HERO" demo`. It includes a separate project, banked parts and a short timing film. For your own rig, [add armor](../skills/spine-hero/references/equipment.md) using `equip` or [match a recorded interval](../skills/spine-hero/references/reference-video.md) using `retime`. Each command creates a new revision and a review plan.
+
+Check the full figure, then inspect every suspect joint and contact. Copy the worksheet, record one specific observation and capture per check, and submit the file.
+
+```sh
+node "$HERO" review courier-idle --evidence my-review.json --require-clear
+node "$HERO" review courier-idle --require-clear
+```
+
+The last command checks the saved observations and rehashes the captures. Use it as a handoff check. Record the human decision separately.
 
 ## Use from another agent or script
 

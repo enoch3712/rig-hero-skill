@@ -4,11 +4,16 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '1.0.0';
-export const SKILLS = ['spine-hero', 'spine-init', 'spine-reference', 'spine-compare', 'spine-create'];
+export const VERSION = '1.1.0';
+export const SKILLS = ['spine-hero', 'spine-init', 'spine-reference', 'spine-compare', 'spine-create', 'spine-review'];
 export const SOURCE = fileURLToPath(new URL('../../../', import.meta.url));
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const json = data => JSON.stringify(data, null, 2) + '\n';
+
+export function bundleLicense() {
+  const stamp = join(SOURCE, 'spine-hero', '.spine-hero-install.json');
+  return existsSync(stamp) ? read(stamp).license : readFileSync(join(SOURCE, '..', 'LICENSE'), 'utf8');
+}
 
 export function check(ok, message) {
   if (!ok) throw new Error(message);

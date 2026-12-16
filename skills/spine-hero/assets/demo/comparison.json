@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "method": "visual-v1",
+  "candidate": {
+    "type": "image",
+    "ext": "jpg",
+    "mime": "image/jpeg",
+    "width": 1664,
+    "height": 2496,
+    "format": "yuvj420p",
+    "sha256": "40130a667419e6e2f1b185f46cded19a9c078573638a844780fb3fc7420560b5"
+  },
+  "crop": [
+    548,
+    154,
+    580,
+    580
+  ],
+  "minScore": 0,
+  "minConfidence": 0,
+  "registered": false,
+  "pass": true,
+  "results": [
+    {
+      "id": "helmet",
+      "role": "style",
+      "sha256": "932f56b07d1ade03980e5d3f340e8a9cb4f070dab443a74711d029eb70ee4928",
+      "similarity": 75.21,
+      "confidence": {
+        "score": 75,
+        "band": "medium",
+        "reasons": [
+          {
+            "reason": "palette and detail cannot establish stylistic identity",
+            "penalty": 25
+          }
+        ]
+      },
+      "identicalFile": false,
+      "metrics": {
+        "palette": 81.63,
+        "detail": 63.29
+      },
+      "pass": true
+    }
+  ],
+  "reviewRequired": true,
+  "note": "Pass covers requested thresholds only. Confidence grades the evidence for these measurements. Inspect subject, pose and style by eye."
+}

@@ -8,7 +8,7 @@ npm test
 npm pack --dry-run
 ```
 
-The checks verify version and metadata agreement, local links, skill discovery files and the absence of media in the skills and guides. Automated tests cover the CLI, installation in temporary homes, existing skill protection, bank integrity, comparison and registration, both Google model grids, output acceptance, the offline rig and preview, and animation checks. Google tests inject local responses for success, failure and retry handling. They do not measure live output quality, current account access or billing.
+The checks verify versions, metadata, local links, skill discovery and a list of permitted example assets. Tests cover installation in temporary homes, existing skill protection, bank integrity, comparison, registration, both Google model grids, output acceptance, rigging, equipment, retiming and three-round review. Google tests inject local responses for success, failure and retry handling. They do not measure live output quality, current account access or billing.
 
 ## Optional official runtime check
 
@@ -18,7 +18,26 @@ If you use the separately licensed [Spine runtime](https://esotericsoftware.com/
 SPINE_CORE_MODULE=/absolute/path/to/spine-core/dist/index.js npm test
 ```
 
-This check loads a numeric fixture's skeleton and atlas, compares setup vertices, evaluates rotation and translation, compares moving bounds with the local preview and verifies that the idle returns to rest. The fixture uses the [example guide](../skills/spine-hero/assets/guide.example.json). Real production animation still needs testing in its target engine.
+The runtime checks load the numeric [fixture](../skills/spine-hero/assets/guide.example.json) and both example rigs. They resolve atlas regions, evaluate rotation and translation, compare bounds from transformed vertices against the local player through all six clips and verify loop endpoints. Real production animation still needs testing in its target engine.
+
+## Playback and example media
+
+The optional player test uses an isolated install of `playwright-core` and a local Chromium executable. Point `PLAYWRIGHT_MODULE` to the absolute path of its `index.mjs` and `CHROME_BIN` to the executable. The test visits a local file with reduced motion, exercises all five views at three viewport widths, verifies full and partial loadout downloads, and checks for page errors, horizontal overflow and network traffic. Set `SHOTS` to an existing directory to keep the captures.
+
+```sh
+node scripts/verify-player.mjs
+```
+
+The [source notes](../examples/README.md) identify the original images and four optional motion-data inputs. No provider requests are needed to rebuild the examples. Rebuild only the layers you change. Video rendering uses the same browser as the player test. The encoder needs FFmpeg with libx264 and gifsicle.
+
+```sh
+node scripts/prepare-demo.mjs
+node scripts/project-mocap.mjs /path/to/cmu-files
+node scripts/render-examples.mjs /path/to/output
+sh scripts/encode-examples.sh /path/to/output
+```
+
+Inspect the GIFs at README scale, including the first and last three frames of each clip. Check the three broken copies against their corrected neighbors. In a fresh example project, `equip dummy --loadout loadout.json --name trial` should produce the same skeleton, atlas and clip metadata as `relay`. Exercise `retime` with the reference film and check slide errors in the new revision. Approval records are never shipped with the example.
 
 ## Native packaging
 
@@ -38,6 +57,6 @@ claude plugin list --json
 
 Verify that the plugin cache for each agent contains every skill and the shared CLI. Run the cached CLI with `init --yes --scope plugin --project DIR` and `doctor --project DIR` against an empty, temporary project. Use a disposable shell for these variables so the normal agent profile remains intact.
 
-Check discovery separately from installation. In a plugin-only project, Codex should list all five enabled skills with a `spine-hero:` prefix. Claude Code should show all five commands from the Spine Hero plugin. Repeat in an isolated profile with only a folder install. Verify the short names from the [README](../README.md) appear without a plugin dependency.
+Check discovery separately from installation. In a plugin-only project, Codex should list all six enabled skills with a `spine-hero:` prefix. Claude Code should show all six commands from the Spine Hero plugin. Repeat in an isolated profile with only a folder install. Verify the short names from the [README](../README.md) appear without a plugin dependency.
 
 For the folder installer, test the actual tarball in a fresh directory, rerun setup and verify that unchanged files remain untouched. Confirm the public release tag resolves before recommending a pinned installation command.

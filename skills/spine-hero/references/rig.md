@@ -16,6 +16,7 @@ Copy the [example guide](../assets/guide.example.json) to a project file and rep
 | `parts` | List nearest to farthest. Give every part a unique `name` and an existing `bone`. Each part except the last takes a `polygon` of absolute `[x,y]` vertices. The last part receives unclaimed pixels. |
 | `parts[].fill` | Optional bank ID of a reusable, full-canvas, aligned `part` PNG containing hidden paint. |
 | `clips` | Optional object keyed by clip ID. Each clip has a `loop` boolean and `tracks` keyed by bone name. |
+| `review` | Optional [review rules](review.md) for attachment pins, painted seams, contact windows and the delivery frame. |
 
 Use lowercase letters, digits and internal hyphens in names. Master coordinates start at the upper left and increase down and right. Pivots remain in the original coordinate system even when a part is cropped. Spine coordinates start at the chosen root and increase up and right. The exporter derives parent-relative positions.
 

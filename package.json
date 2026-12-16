@@ -1,6 +1,6 @@
 {
   "name": "spine-hero-skill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Agent skills for reference-guided character art, Spine 4.2 rigging and animation checks in Codex and Claude Code.",
   "type": "module",
   "license": "MIT",

@@ -4,6 +4,7 @@ import { check, integer, json, name, publish, read, sha256, write } from './core
 import { alphaRange, encodePng, inspect, pixels } from './media.mjs';
 import { output } from './jobs.mjs';
 import { reference } from './bank.mjs';
+import { inspectMotion } from './inspect-motion.mjs';
 
 function point(value, width, height) {
   check(Array.isArray(value) && value.length === 2 && value.every(Number.isFinite) &&
@@ -157,7 +158,7 @@ function applyMask(src, media, file) {
   return mask.sha256;
 }
 
-function page(id, width, height) {
+export function page(id, width, height) {
   return ['images/' + id + '.png', 'size: ' + width + ',' + height, 'filter: Linear,Linear', 'pma: false', id,
     'bounds: 0,0,' + width + ',' + height, ''].join('\n');
 }
@@ -215,11 +216,14 @@ export function buildRig(ws, id, options) {
       if ((src[i + 3] || rebuilt[i + 3]) && src.readUInt32LE(i) !== rebuilt.readUInt32LE(i)) audit.rest.changedPixels++;
     }
     check(!audit.rest.changedPixels, 'Export changed visible pixels. Correct registration before proceeding.');
+    inspectMotion(data, clips, guide.review);
     write(join(stage, 'rig.json'), data);
     write(join(stage, 'rig.atlas'), pages.join('\n'));
     write(join(stage, 'clips.json'), clips);
     audit.rigSha256 = sha256(json(data));
     audit.clipsSha256 = sha256(json(clips));
+    audit.bundleGuideSha256 = sha256(json(guide));
+    audit.atlasSha256 = sha256(pages.join('\n'));
     write(join(stage, 'guide.json'), guide);
     write(join(stage, 'audit.json'), audit);
     return { directory: dest, parts: data.slots.length, bones: data.bones.length, clips, rest: audit.rest,

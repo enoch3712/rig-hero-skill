@@ -45,14 +45,24 @@ for (const id of SKILLS) {
   assert.ok(metadata.includes('$' + id), 'Wrong invocation in ' + id);
 }
 
-const docs = ['AGENTS.md', 'README.md'];
+const docs = ['AGENTS.md', 'README.md', 'examples/README.md'];
+const demoDir = 'skills/spine-hero/assets/demo';
+const art = read(demoDir + '/regions.json');
+const allowed = new Set(['helmet.jpg', 'courier.jpg', 'reference-run.mp4']);
+for (const skin of ['mannequin', 'armor']) {
+  for (const part of Object.keys(art[skin])) allowed.add(skin + '-' + part + '.png');
+}
+assert.equal(allowed.size, 20);
+for (const name of allowed) assert.ok(existsSync(join(root, demoDir, name)), 'Missing player media ' + name);
 function visit(path) {
   for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
     const child = join(path, entry.name);
     assert.ok(!entry.isSymbolicLink(), 'Unexpected symlink in ' + child);
     if (entry.isDirectory()) visit(child);
     else {
-      assert.match(entry.name, /\.(md|mjs|json|yaml|sh)$/, 'Unexpected release asset ' + child);
+      if (resolve(root, path) !== resolve(root, demoDir) || !allowed.has(entry.name)) {
+        assert.match(entry.name, /\.(md|mjs|json|yaml|sh)$/, 'Unexpected release asset ' + child);
+      }
       if (entry.name.endsWith('.md')) docs.push(child);
       if (entry.name.endsWith('.json')) read(child);
     }

@@ -3,48 +3,8 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { check, integer, name, publish, read, sha256, write } from './core.mjs';
 import { encodePng, inspect, MAX_PIXELS, pixels } from './media.mjs';
-
-// This preview covers just the exporter’s linear rotation/translation tracks and rigid regions.
-function value(keys, time, channel) {
-  if (!keys) return 0;
-  let previous = keys[0];
-  for (let i = 1; i < keys.length; i++) {
-    const next = keys[i];
-    if (time <= next.time) {
-      const t = (time - previous.time) / (next.time - previous.time);
-      return previous[channel] + (next[channel] - previous[channel]) * t;
-    }
-    previous = next;
-  }
-  return previous[channel];
-}
-
-export function pose(rig, clip, time) {
-  const transforms = new Map();
-  const tracks = clip ? rig.animations[clip].bones : {};
-  for (const bone of rig.bones) {
-    const parent = transforms.get(bone.parent) ?? { x: 0, y: 0, angle: 0, cos: 1, sin: 0 };
-    const track = tracks[bone.name];
-    const x = (bone.x ?? 0) + value(track?.translate, time, 'x');
-    const y = (bone.y ?? 0) + value(track?.translate, time, 'y');
-    const angle = parent.angle + value(track?.rotate, time, 'value') * Math.PI / 180;
-    transforms.set(bone.name, {
-      x: parent.x + x * parent.cos - y * parent.sin,
-      y: parent.y + x * parent.sin + y * parent.cos,
-      cos: Math.cos(angle), sin: Math.sin(angle), angle,
-    });
-  }
-  return rig.slots.map(slot => {
-    const t = transforms.get(slot.bone);
-    const a = rig.skins[0].attachments[slot.name][slot.attachment];
-    const cx = t.x + a.x * t.cos - a.y * t.sin;
-    const cy = t.y + a.x * t.sin + a.y * t.cos;
-    const dx = (Math.abs(t.cos) * a.width + Math.abs(t.sin) * a.height) / 2;
-    const dy = (Math.abs(t.sin) * a.width + Math.abs(t.cos) * a.height) / 2;
-    return { id: slot.name, cx, cy, cos: t.cos, sin: t.sin, width: a.width, height: a.height,
-      left: cx - dx, right: cx + dx, bottom: cy - dy, top: cy + dy };
-  });
-}
+import { pose } from './pose.mjs';
+export { pose };
 
 function camera(rest, frames, height) {
   const extent = layers => layers.reduce((box, r) => ({
@@ -131,7 +91,15 @@ export function preview(ws, id, options) {
       check(info.sha256 === audit.parts[slot.name].sha256, 'Changed texture for ' + slot.name);
       total += info.width * info.height;
       check(total <= 96 * 1024 * 1024, 'Preview exceeds the decoded texture budget. Use your target runtime.');
-      textures.set(slot.name, pixels(file, info));
+      const rgba = pixels(file, info);
+      if (slot.color) {
+        check(/^[0-9a-f]{6}ff$/i.test(slot.color), 'Expected an opaque RGB slot tint.');
+        const tint = Buffer.from(slot.color, 'hex');
+        for (let k = 0; k < rgba.length; k += 4) {
+          for (let j = 0; j < 3; j++) rgba[k + j] = Math.round(rgba[k + j] * tint[j] / 255);
+        }
+      }
+      textures.set(slot.name, rgba);
     }
     const frames = Array.from({ length: count }, (_, i) => pose(rig, clip, i / fps));
     const view = camera(pose(rig, null, 0), frames, height);

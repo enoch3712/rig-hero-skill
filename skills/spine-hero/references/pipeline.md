@@ -9,8 +9,10 @@ First inspect the project. Run `hero status` for existing jobs and `hero doctor`
 | A candidate master | Check quality and [compare references](../../spine-compare/SKILL.md) | Inspect actual art and record the human decision |
 | An approved character | Measure [pivots, boundaries and underlaps](rig.md) | Review setup pose in the runtime and audit visible pixels |
 | A rig | Establish [capture](gate.md) and one movement brief | Repeatable capture and a known failed check |
+| Removable armor | Configure a [loadout](equipment.md) on the base | Same keys, correct sockets and layer order |
 | Motion direction | Author [timing](reference-video.md), poses and transitions | Play a loop in context, inspect contacts and switches |
 | A captured clip | Check metrics and [visual defects](defects.md) | Report the worst frame, issue and correction |
+| Any new master or rig version | Run [adversarial review](../../spine-review/SKILL.md) | Three rounds by default with fresh evidence for that revision |
 | An accepted clip | Preserve that revision | Record the asset hash, duration, looping, speed, bounds and review notes |
 
 The coding agent plans and implements. Media suppliers handle precisely scoped requests. Scripts check measurable properties. Human approval covers identity, expression, movement and taste. Keep these decisions separate.
